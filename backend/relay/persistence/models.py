@@ -45,6 +45,7 @@ class Brand(Scoped, Base):
 class Customer(Scoped, Base):
     __tablename__ = "customer"
     contact_tag: Mapped[bytes]
+    suppressed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     __table_args__ = (
         UniqueConstraint("tenant_id", "id"),
         UniqueConstraint("tenant_id", "contact_tag"),
@@ -71,6 +72,8 @@ class Ndr(Scoped, Base):
     __tablename__ = "ndr"
     shipment_id: Mapped[UUID]
     external_id_tag: Mapped[bytes]
+    source_id_enc: Mapped[bytes | None]
+    preferred_language: Mapped[str | None]
     reason: Mapped[str]
     attempt_no: Mapped[int]
     attempted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
@@ -78,6 +81,7 @@ class Ndr(Scoped, Base):
     __table_args__ = (
         UniqueConstraint("tenant_id", "id"),
         UniqueConstraint("tenant_id", "external_id_tag"),
+        UniqueConstraint("tenant_id", "shipment_id", "id"),
         ForeignKeyConstraint(
             ["tenant_id", "shipment_id"], ["shipment.tenant_id", "shipment.id"]
         ),

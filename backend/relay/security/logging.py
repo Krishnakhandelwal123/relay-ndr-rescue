@@ -9,6 +9,8 @@ EVENTS = frozenset(
         "request_failed",
         "database_unavailable",
         "worker_ready",
+        "tms_call",
+        "tms_cycle_failed",
         "worker_waiting",
     }
 )

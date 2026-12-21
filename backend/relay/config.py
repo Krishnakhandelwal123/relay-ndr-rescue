@@ -1,5 +1,6 @@
 import os
 from typing import Literal
+from uuid import UUID
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -11,10 +12,24 @@ class Settings(BaseSettings):
     relay_env: Literal["development", "test", "production"] = "production"
     database_url: SecretStr
     enable_eval: bool = False
+    tms_worker_enabled: bool = False
+    tms_tenant_id: UUID | None = None
+    tms_api_key: SecretStr | None = None
+    tms_vault_hex: SecretStr | None = None
     db_timeout_seconds: int = Field(default=3, ge=1, le=10)
 
     @model_validator(mode="after")
     def validate_database(self) -> "Settings":
+        if self.tms_worker_enabled:
+            if (
+                not self.tms_tenant_id
+                or not self.tms_api_key
+                or not self.tms_vault_hex
+                or len(bytes.fromhex(self.tms_vault_hex.get_secret_value())) != 32
+            ):
+                raise ValueError(
+                    "Sandbox worker requires scoped credentials and a 32-byte vault key"
+                )
         url = make_url(self.database_url.get_secret_value())
         if url.drivername != "postgresql+psycopg" or not url.host or not url.database:
             raise ValueError("A PostgreSQL psycopg URL is required")

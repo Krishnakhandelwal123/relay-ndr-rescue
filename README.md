@@ -1,6 +1,12 @@
 # Relay · Dellivery NDR Rescue
 
-Engineering foundation for the five-day delivery recovery pilot. The current UI checks real API and PostgreSQL readiness. There is no customer workflow, evaluator handler, polling, LLM call, delivery action or outbound messaging.
+Engineering foundation and TMS integration for the five-day delivery recovery pilot. The current UI checks real API and PostgreSQL readiness. Typed TMS access, polling and write recovery are internal and disabled by default. No customer workflow, evaluator handler, LLM or outbound messaging channel is enabled.
+
+## TMS milestone
+
+Read the [TMS integration and validation record](docs/tms-integration-validation.md) before activating a worker. Upgrade the database through revision 0003. Use a dedicated sandbox key, stable tenant UUID and a separate secret for encrypted fields. Keep those values out of the browser, Git and shell history. The native worker can poll and reconcile without the frontend. Normal Compose startup does not inject sandbox secrets.
+
+Run the database-backed reliability suite with the disposable test configuration described below. The automated suite uses an HTTPX simulator and never calls the hosted sandbox. Ingestion does not send chat messages. Shipment actions require a trusted internal authorization. No public mutation route exists.
 
 ## Start with Docker Compose
 
@@ -84,14 +90,14 @@ uv run alembic -c backend/alembic.ini check
 uv run pytest
 ```
 
-Outside test mode the integration test skips. Never run a downgrade on a shared database. On a disposable empty test instance only, `uv run alembic -c backend/alembic.ini downgrade base` drops all foundation tables. Reapply head before the next test. For future migrations generate a revision with `uv run alembic -c backend/alembic.ini revision --autogenerate -m "describe change"`, inspect the migration and update the readiness revision check.
+Outside test mode integration tests skip. Never run a downgrade on a shared database. On a disposable empty test instance only, `uv run alembic -c backend/alembic.ini downgrade base` drops all tables including suppression and action history. Reapply head before the next test. For future migrations generate a revision with `uv run alembic -c backend/alembic.ini revision --autogenerate -m "describe change"`, inspect the migration and update the readiness revision check.
 
 ## Boundaries
 
 - backend/relay contains API, worker, configuration, domain, policy, application, integration, intelligence, security and persistence boundaries. Empty business modules intentionally contain no behavior. backend/migrations holds the frozen schema. evaluation is reserved for private runs.
 - frontend/src contains the status shell, local shadcn-style primitives and typed health adapter. Browser code has no secret-bearing environment variables. Never expose private values through VITE_ variables.
 - Production is the fail-closed default and requires an explicit credentialed postgresql+psycopg URL with sslmode=verify-full. Only development loads .env. Test uses an explicit _test database. ENABLE_EVAL defaults to false and does not register routes even when true.
-- Store no real data. Tenant-aware foreign keys are the first integrity layer. Before live data, implement tenant authorization, row policies, encryption, suppression and credential management. A health check is not a security certification.
+- Store no real data. The current transport layer protects sensitive identifiers and payloads and records suppression. Before real outreach, complete tenant authorization, row policies, key rotation, consent enforcement and retention review. A health check is not a security certification.
 - Keep the pilot pack outside the repository. Do not publish a remote until eligibility and account configuration are confirmed.
 
 Read the [validation record](docs/foundation-validation.md), [architecture](docs/architecture.md), [database plan](docs/database-design.md), [security design](docs/security-design.md) and [roadmap](docs/implementation-roadmap.md).

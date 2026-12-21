@@ -103,6 +103,19 @@ The approved architecture is the starting point for the [screen specification](u
 
 For M6.3, the approved evaluation design permits one immediate acknowledgment in the original interaction. A7 remains open for real outreach. Future messages are suppressed in both cases.
 
+## TMS milestone evidence
+
+Source requirements and priorities remain unchanged. See the [validation record](tms-integration-validation.md) for observed sandbox behavior and the separate PostgreSQL simulator results.
+
+| Requirement | Responsible module and verification | Remaining boundary |
+|---|---|---|
+| M2.1 | Intake and Scan, 40-page ingestion, cursor recovery, concurrent pollers, duplicate and tenant tests | Mutable feed ordering and complete snapshot isolation unknown |
+| M2.2–M2.3 | Limiter and TMS, two-process permit test, cooldown, deadlines, read failures and permanent error tests | No deliberate live throttling |
+| M2.4, M4.3 | Ledger, stable replay, dropped response, expired claim, conflict and restart checks | No provider retention guarantee |
+| M3.3–M3.6, B2 | Transport policy, date, address, PIN, prepaid and consent identity checks | Customer confirmation, dialogue and UI pending |
+| M4.1, M4.2, C3 | Five simulated action paths, transport timeline, live fixture read-back | Prepaid tested synthetically, no courier-app evidence or conversation timeline yet |
+| M6.1, M6.3, S1, S2 | Vault, scoped foreign keys, suppression, stale claims and operational redaction | Full identity, operator takeover and channel enforcement pending |
+
 ## Measurement rules
 
 The targets in C1 and C2 are confirmed. The calculations below are proposed. Verify that the baseline uses the same population and observation window before comparing RTO. If the 31% includes all pilot-brand shipments, obtain that denominator and report NDR-only recovery separately. The 18% COD first-attempt failure rate and 35% manual reach describe different measures.
