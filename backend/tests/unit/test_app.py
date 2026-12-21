@@ -13,7 +13,7 @@ from relay.main import create_app
 def app(monkeypatch):
     monkeypatch.setenv("RELAY_ENV", "test")
     monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://localhost/relay_test")
-    monkeypatch.setenv("ENABLE_EVAL", "true")
+    monkeypatch.setenv("ENABLE_EVAL", "false")
     return create_app()
 
 

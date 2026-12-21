@@ -12,6 +12,10 @@ class Settings(BaseSettings):
     relay_env: Literal["development", "test", "production"] = "production"
     database_url: SecretStr
     enable_eval: bool = False
+    ai_provider: Literal["openai", "local"] = "openai"
+    ai_model: str = "gpt-5.4-mini"
+    openai_api_key: SecretStr | None = None
+    brand_rules: dict[str, dict[str, object]] = Field(default_factory=dict)
     tms_worker_enabled: bool = False
     tms_tenant_id: UUID | None = None
     tms_api_key: SecretStr | None = None

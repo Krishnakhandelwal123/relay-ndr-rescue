@@ -116,6 +116,18 @@ Source requirements and priorities remain unchanged. See the [validation record]
 | M4.1, M4.2, C3 | Five simulated action paths, transport timeline, live fixture read-back | Prepaid tested synthetically, no courier-app evidence or conversation timeline yet |
 | M6.1, M6.3, S1, S2 | Vault, scoped foreign keys, suppression, stale claims and operational redaction | Full identity, operator takeover and channel enforcement pending |
 
+## Conversation milestone evidence
+
+See the [agent validation report](agent-implementation-validation.md) for test boundaries and measured results. These entries supplement the acceptance criteria above.
+
+| IDs | Implementation and evidence | Still open |
+|---|---|---|
+| E2, E3, M4.1, M4.3 | Flag-gated FastAPI hooks, two-key restart and lost-response tests, live sandbox correction and duplicate confirmation | Hosted deployment and evaluator deadlines |
+| M3.1–M3.6, M3.8, B2, B3 | Local extraction and templates, revision-bound confirmations, date, serviceability, address, refusal and payment tests | Native speaker review, live prepaid delivery excluded |
+| M3.7, M4.2, S1 | Durable reminder, one escalation, ownership fencing, encrypted history and ledger timeline | Operator identity, browser delivery and views |
+| M6.1–M6.3, S2 | Typed model input capture, restricted replies, STOP races and suppressed operator sends | Production isolation and retention review |
+| G1.1, G1.2, G2 | Private group-aware replay, token counters and per-brand policy checks | Live model comparison, finance inputs and delivery outcomes |
+
 ## Measurement rules
 
 The targets in C1 and C2 are confirmed. The calculations below are proposed. Verify that the baseline uses the same population and observation window before comparing RTO. If the 31% includes all pilot-brand shipments, obtain that denominator and report NDR-only recovery separately. The 18% COD first-attempt failure rate and 35% manual reach describe different measures.

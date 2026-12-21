@@ -4,7 +4,7 @@ from alembic import context
 from sqlalchemy.engine import Connection
 
 from relay.config import load_settings
-from relay.persistence import quota, transport  # noqa: F401
+from relay.persistence import dialogue, quota, transport  # noqa: F401
 from relay.persistence.db import Database
 from relay.persistence.models import Base
 

@@ -11,6 +11,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from relay.integrations.tms import TMS, Fault, Snapshot
+from relay.persistence.dialogue import Chat, Proposal
 from relay.persistence.models import Brand, Customer, Ndr, Shipment, Tenant
 from relay.persistence.transport import Event, Operation
 from relay.policy.transport import (
@@ -124,66 +125,73 @@ class Ledger:
         # Validate the tenant/key binding independently of remote availability.
         if not isinstance(action.change, OptOut):
             await self.tms.limit.health()
-        body = action.change.model_dump_json().encode()
         async with self.db.transaction() as s:
-            tenant = await s.get(Tenant, t, with_for_update=True)
-            if not tenant or not tenant.active:
-                raise PermissionError("inactive tenant")
-            existing = await s.scalar(
-                select(Operation).where(
-                    Operation.tenant_id == t,
-                    Operation.authorization_id == action.authorization_id,
+            return await self.submit_in(s, action)
+
+    async def submit_in(self, s: AsyncSession, action: AuthorizedAction) -> UUID:
+        """Commit authorization and its originating turn in one transaction."""
+        t = self.tenant
+        if action.tenant_id != t or not action.confirmed:
+            raise PermissionError("not authorized")
+        body = action.change.model_dump_json().encode()
+        tenant = await s.get(Tenant, t, with_for_update=True)
+        if not tenant or not tenant.active:
+            raise PermissionError("inactive tenant")
+        existing = await s.scalar(
+            select(Operation).where(
+                Operation.tenant_id == t,
+                Operation.authorization_id == action.authorization_id,
+            )
+        )
+        if existing:
+            if (
+                existing.ndr_id != action.ndr_id
+                or existing.kind != action.kind
+                or self.vault.open(f"body:{existing.id}", existing.payload_enc) != body
+            ):
+                raise Fault("conflict")
+            return existing.id
+        n = await s.scalar(select(Ndr).where(Ndr.tenant_id == t, Ndr.id == action.ndr_id))
+        if n is None:
+            raise Fault("missing")
+        shipment = await s.get(Shipment, n.shipment_id)
+        assert shipment
+        customer = await s.get(Customer, shipment.customer_id, with_for_update=True)
+        assert customer
+        scope = select(Operation).where(
+            Operation.tenant_id == t, Operation.shipment_id == shipment.id
+        )
+        if isinstance(action.change, OptOut):
+            customer.suppressed_at = customer.suppressed_at or self.now()
+            previous = await s.scalar(scope.where(Operation.kind == "opt-out"))
+            if previous:
+                return previous.id
+        else:
+            validate_time(action.change, self.now(), action.expires_at)
+            if n.status != "open" or customer.suppressed_at:
+                raise Fault("closed")
+            if await s.scalar(
+                scope.where(
+                    Operation.kind != "opt-out",
+                    Operation.state.in_((*ACTIVE, "manual_review")),
                 )
-            )
-            if existing:
-                if (
-                    existing.ndr_id != action.ndr_id
-                    or existing.kind != action.kind
-                    or self.vault.open(f"body:{existing.id}", existing.payload_enc) != body
-                ):
-                    raise Fault("conflict")
-                return existing.id
-            n = await s.scalar(select(Ndr).where(Ndr.tenant_id == t, Ndr.id == action.ndr_id))
-            if n is None:
-                raise Fault("missing")
-            shipment = await s.get(Shipment, n.shipment_id)
-            assert shipment
-            customer = await s.get(Customer, shipment.customer_id, with_for_update=True)
-            assert customer
-            scope = select(Operation).where(
-                Operation.tenant_id == t, Operation.shipment_id == shipment.id
-            )
-            if isinstance(action.change, OptOut):
-                customer.suppressed_at = customer.suppressed_at or self.now()
-                previous = await s.scalar(scope.where(Operation.kind == "opt-out"))
-                if previous:
-                    return previous.id
-            else:
-                validate_time(action.change, self.now(), action.expires_at)
-                if n.status != "open" or customer.suppressed_at:
-                    raise Fault("closed")
-                if await s.scalar(
-                    scope.where(
-                        Operation.kind != "opt-out",
-                        Operation.state.in_((*ACTIVE, "manual_review")),
-                    )
-                ):
-                    raise Fault("conflict")
-            oid = uuid4()
-            op = Operation(
-                tenant_id=t,
-                id=oid,
-                shipment_id=shipment.id,
-                ndr_id=n.id,
-                kind=action.kind,
-                authorization_id=action.authorization_id,
-                expires_at=action.expires_at,
-                payload_enc=self.vault.seal(f"body:{oid}", body),
-            )
-            s.add(op)
-            await s.flush()
-            emit(s, op, "created")
-            return oid
+            ):
+                raise Fault("conflict")
+        oid = uuid4()
+        op = Operation(
+            tenant_id=t,
+            id=oid,
+            shipment_id=shipment.id,
+            ndr_id=n.id,
+            kind=action.kind,
+            authorization_id=action.authorization_id,
+            expires_at=action.expires_at,
+            payload_enc=self.vault.seal(f"body:{oid}", body),
+        )
+        s.add(op)
+        await s.flush()
+        emit(s, op, "created")
+        return oid
 
     async def suppressed(self, shipment_id: UUID) -> bool:
         async with self.db.transaction() as s:
@@ -314,6 +322,21 @@ class Ledger:
                         customer.suppressed_at or current.status != "open"
                     ):
                         raise Fault("closed")
+                    if not isinstance(change, OptOut):
+                        proposal = await s.get(Proposal, claim.authorization_id)
+                        if proposal:
+                            chat = await s.get(Chat, proposal.chat_id, with_for_update=True)
+                            if (
+                                not chat
+                                or chat.tenant_id != self.tenant
+                                or chat.owner != "bot"
+                                or chat.epoch != proposal.epoch
+                                or proposal.invalidated
+                                or not proposal.confirmed_by
+                                or chat.pending != claim.id
+                                or chat.ndr_id != claim.ndr_id
+                            ):
+                                raise Fault("closed")
                     validate_time(change, self.now(), claim.expires_at)
                 row = await self._owned(s, claim)
                 if event == "dispatch":

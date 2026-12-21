@@ -1,10 +1,16 @@
 # Relay · Dellivery NDR Rescue
 
-Engineering foundation and TMS integration for the five-day delivery recovery pilot. The current UI checks real API and PostgreSQL readiness. Typed TMS access, polling and write recovery are internal and disabled by default. No customer workflow, evaluator handler, LLM or outbound messaging channel is enabled.
+Relay's backend now handles multilingual delivery recovery with confirmed, reconciled TMS actions. The frontend remains a readiness shell. No external customer messaging is enabled.
+
+## Conversation milestone
+
+Read the [agent validation report](docs/agent-implementation-validation.md) for the evaluator contract, private replay results and limitations. Migrate to **0004** and follow native development below. Use a separate sandbox database. Set ENABLE_EVAL=true and supply the same stable TMS_VAULT_HEX (32 random bytes as 64 hex characters) to the API and worker. Keep secrets in the environment. The evaluator supplies its own TMS key, so leave TMS_WORKER_ENABLED=false for this mode. Use the FastAPI origin directly. The development frontend proxy deliberately blocks API paths.
+
+The two POST paths are `/api/eval/conversations` and `/api/eval/conversations/{id}/messages`. They need no browser session. Keep evaluation disabled outside isolated testing. Set AI_PROVIDER=local to force deterministic processing. AI_PROVIDER=openai enables constrained interpretation with OPENAI_API_KEY and AI_MODEL (default gpt-5.4-mini). Missing credentials select local interpretation. Follow [the private replay instructions](evaluation/README.md) to reproduce the fallback benchmark.
 
 ## TMS milestone
 
-Read the [TMS integration and validation record](docs/tms-integration-validation.md) before activating a worker. Upgrade the database through revision 0003. Use a dedicated sandbox key, stable tenant UUID and a separate secret for encrypted fields. Keep those values out of the browser, Git and shell history. The native worker can poll and reconcile without the frontend. Normal Compose startup does not inject sandbox secrets.
+Read the [TMS integration and validation record](docs/tms-integration-validation.md) before activating a worker. Upgrade the database through revision 0004. Use a dedicated sandbox key, stable tenant UUID and a separate secret for encrypted fields. Keep those values out of the browser, Git and shell history. The native worker can poll and reconcile without the frontend. Normal Compose startup does not inject sandbox secrets.
 
 Run the database-backed reliability suite with the disposable test configuration described below. The automated suite uses an HTTPX simulator and never calls the hosted sandbox. Ingestion does not send chat messages. Shipment actions require a trusted internal authorization. No public mutation route exists.
 
@@ -96,7 +102,7 @@ Outside test mode integration tests skip. Never run a downgrade on a shared data
 
 - backend/relay contains API, worker, configuration, domain, policy, application, integration, intelligence, security and persistence boundaries. Empty business modules intentionally contain no behavior. backend/migrations holds the frozen schema. evaluation is reserved for private runs.
 - frontend/src contains the status shell, local shadcn-style primitives and typed health adapter. Browser code has no secret-bearing environment variables. Never expose private values through VITE_ variables.
-- Production is the fail-closed default and requires an explicit credentialed postgresql+psycopg URL with sslmode=verify-full. Only development loads .env. Test uses an explicit _test database. ENABLE_EVAL defaults to false and does not register routes even when true.
+- Production requires a credentialed postgresql+psycopg URL with sslmode=verify-full. Only development loads .env. Test requires an explicit _test database. ENABLE_EVAL defaults to false and leaves both evaluator paths unregistered.
 - Store no real data. The current transport layer protects sensitive identifiers and payloads and records suppression. Before real outreach, complete tenant authorization, row policies, key rotation, consent enforcement and retention review. A health check is not a security certification.
 - Keep the pilot pack outside the repository. Do not publish a remote until eligibility and account configuration are confirmed.
 

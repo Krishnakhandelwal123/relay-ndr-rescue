@@ -38,6 +38,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         debug=False,
     )
     app.include_router(router)
+    app.state.config = config
+    if config.enable_eval:
+        from relay.api.evaluation import router as evaluator
+
+        app.include_router(evaluator)
 
     @app.exception_handler(HTTPException)
     async def http_error(request: Request, exc: HTTPException) -> JSONResponse:
