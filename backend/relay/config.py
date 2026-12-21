@@ -1,0 +1,44 @@
+import os
+from typing import Literal
+
+from pydantic import Field, SecretStr, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import make_url
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(extra="ignore", hide_input_in_errors=True)
+    relay_env: Literal["development", "test", "production"] = "production"
+    database_url: SecretStr
+    enable_eval: bool = False
+    db_timeout_seconds: int = Field(default=3, ge=1, le=10)
+
+    @model_validator(mode="after")
+    def validate_database(self) -> "Settings":
+        url = make_url(self.database_url.get_secret_value())
+        if url.drivername != "postgresql+psycopg" or not url.host or not url.database:
+            raise ValueError("A PostgreSQL psycopg URL is required")
+        if self.relay_env == "production" and (
+            url.query.get("sslmode") != "verify-full"
+            or not url.password
+            or url.password == "replace_me"
+        ):
+            raise ValueError("Production requires credentials and verified TLS")
+        if self.relay_env == "test" and not url.database.endswith("_test"):
+            raise ValueError("Use a dedicated _test database")
+        return self
+
+
+class DevelopmentSettings(Settings):
+    model_config = SettingsConfigDict(env_file=".env")
+
+
+def load_settings() -> Settings:
+    try:
+        # Only an explicit development shell may load a local dotenv file.
+        local = os.getenv("RELAY_ENV") == "development"
+        if local:
+            return DevelopmentSettings()
+        return Settings()
+    except Exception:
+        raise RuntimeError("Invalid Relay environment configuration") from None

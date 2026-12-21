@@ -1,0 +1,78 @@
+name: relay
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  image: relay-backend:local
+  environment:
+    DATABASE_URL: postgresql+psycopg://relay:${POSTGRES_PASSWORD:?Set a local URL-safe password}@db:5432/relay
+    RELAY_ENV: development
+    ENABLE_EVAL: "false"
+  networks: [private]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  db:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_DB: relay
+      POSTGRES_USER: relay
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a local URL-safe password}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:5432:5432"
+    networks: [private, dbhost]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "relay", "-d", "relay"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  migrate:
+    <<: *backend
+    depends_on:
+      db: {condition: service_healthy}
+    command: ["alembic","-c","backend/alembic.ini","upgrade","head"]
+  api:
+    <<: *backend
+    networks: [private, web]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready',timeout=5)"]
+      interval: 10s
+      timeout: 7s
+      retries: 6
+  worker:
+    <<: *backend
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    command: ["python","-m","relay.worker"]
+    healthcheck:
+      test: ["CMD","python","-c","import os, time, sys; sys.exit(int(time.time() - os.stat('/tmp/relay-worker.heartbeat').st_mtime >= 45))"]
+      interval: 15s
+      timeout: 8s
+      retries: 4
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "127.0.0.1:${RELAY_WEB_PORT:-18080}:8080"
+    depends_on:
+      api: {condition: service_healthy}
+    networks: [web]
+    healthcheck:
+      test: ["CMD","wget","-q","--spider","http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 4s
+      retries: 6
+volumes:
+  pgdata:
+networks:
+  web:
+  dbhost:
+  private:
+    internal: true

@@ -1,0 +1,42 @@
+# Security and privacy design • provisional
+
+## Trust boundaries
+
+Review controls against the [OWASP session guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html), [logging guidance](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html), [OAuth security practices](https://www.rfc-editor.org/rfc/rfc9700.html) and [GitHub Actions security guidance](https://docs.github.com/en/actions/reference/security/secure-use). Expiry times and deployment boundaries here are proposals for Relay.
+
+Assume the public deployment receives hostile input, repeated turns and guessed links. Assume a provider may time out, a browser may be shared, and operators can make mistakes. Assets include contact details, addresses, order identifiers, TMS credentials, evaluation handles, chat history and control over delivery outcomes. The pilot pack remains outside the public repository, build contexts, CI logs and image layers.
+
+| Boundary | Proposed control | Verification |
+|---|---|---|
+| Customer → chat | A 256-bit random invitation bound to one conversation, single use and proposed 30-minute expiry. Put the token in a URL fragment, exchange it once in a POST body, remove from browser history and store only a keyed lookup tag. Require a secure HttpOnly SameSite session, idle expiry and revocation. | Expired, guessed, copied after redemption and cross-conversation links fail. A bearer link can still be forwarded before redemption. Require approved recipient verification before real delivery changes. |
+| Operator → console | Managed OpenID Connect provider with authorization code and PKCE, state, nonce and MFA. Validate issuer, audience, signature and expiry through a maintained library. Pre-provision tenant membership. Desk agents see assigned work, can claim open cases and send approved replies. Leads can review, transfer and see cost aggregates. | Deny missing roles and deactivated accounts. Test session fixation, stale assignment, concurrent claims, logout and tenant switching. |
+| Evaluator → sandbox | Separate flag-gated deployment and database or isolated role. Random 256-bit conversation handle acts as a scoped bearer capability. Store an encrypted copy for repeated starts and a keyed tag for lookup. No cookies, public browser CORS, admin privileges, full-feed scans or outbound real contact. | Test disabled routes, random IDs, two keys with overlapping AWBs, path scrubbing, expiry and provider errors. Confirm judging duration before setting key and handle expiry. |
+| Service → TMS | Fixed HTTPS origin with certificate verification, no redirects or arbitrary base URLs. Encode path components, validate responses and use only the bound tenant's Bearer key. | Forged URLs in messages and model output cannot change host, credential, operation type or headers. |
+| Service → model | Local minimization, strict placeholder scope, no tools, no raw logs or provider conversation store. Use only approved processing and retention terms. | Capture outgoing test requests and reject seeded private values including mixed-script, spaced and embedded contact data. Disable model egress when uncertain. |
+| Process → database | Separate migration owner, operator-facing application and worker roles. Least privilege, private network, TLS and forced tenant policies. | Exercise incorrect tenant IDs, reused pool connections, administrative reads and worker scope without bypass privileges. |
+
+Use a restrictive Content Security Policy, output encoding, no third-party scripts on invitation pages, no-referrer, HTTPS-only cookies, origin checks, CSRF tokens, payload limits, route-specific throttling and no-store for sensitive responses. Configure the reverse proxy and hosting platform to suppress raw request targets, query strings and bodies **before** exposing evaluator paths. Treat every handle in a path as a secret.
+
+## Data minimization
+
+- Normalize contact data locally and use a tenant-specific keyed tag to locate suppression across AWBs. Store the minimum necessary plaintext only in process memory while rendering an authorized view or submitting a validated action. Fail closed if the contact identity or suppression store cannot be checked.
+- Use managed secret storage for database passwords, OIDC secrets, model keys, encryption keys and TMS credentials. Use authenticated encryption via a maintained library with tenant, record, purpose and key version bound to each envelope. Separate encryption keys from lookup keys. Rotate by version with dual lookup during migration so suppression and quota are never reset.
+- Keep service credentials and inbound evaluator keys out of build arguments, browser storage, logs, environment dumps and exceptions. Protect backups separately and rehearse restore. Restrict decryption to the operation that needs it. Audit access without recording raw data.
+- Set tenant context transaction-locally from validated identity. Require [row-level security](https://www.postgresql.org/docs/18/ddl-rowsecurity.html) for both reads and writes, FORCE it and forbid owner or BYPASSRLS privileges on runtime roles. A narrow protected lookup resolves only a session, evaluation handle or key fingerprint to scope. Workers enumerate active tenant IDs through a restricted control path, then run separate tenant transactions. Reset pooled context and reject missing scope.
+- Use reviewed multilingual templates for model-assisted and operator replies. No arbitrary concessions, refund promises, discounts, free delivery, payment links or raw model output. Avoid echoing malicious content. Human ownership cannot circumvent safety.
+
+## STOP, takeover and outages
+
+A STOP turn bypasses the interpreter and ordinary processing backlog. The first transaction locks the customer, writes durable suppression, fences pending actions and timers, cancels queued sends and registers one opt-out operation. Every send checks the same customer row, including staff, reminders and future shipments. Key suppression to customer within the permitted tenant boundary. Cross-tenant identity matching requires separate client authority.
+
+The evaluation exception allows at most one preapproved, synchronous acknowledgment in the originating interaction. Reserve it atomically using the suppression record. No repeated acknowledgment, delayed message, reminder or automated follow-up. If the TMS is unavailable, suppression remains authoritative. Continue quota-aware reconciliation and alert staff. If PostgreSQL is unavailable, halt all messaging and mutations and return unavailable. A STOP cannot be claimed durable before commit. Recheck suppression after restoration and review the outage window before resuming.
+
+An operator acquires a unique active assignment. Increment the epoch on claim, transfer and release. Fence stale model outputs and undispatched commands. Display already dispatched actions as uncertain until resolved. Prevent another booking during uncertainty. A request already handed to the remote system cannot be withdrawn by local locking.
+
+## Retention and incident response
+
+Proposed pilot limits, pending A7–A9 approval. Expire invitations after 30 minutes, browser sessions after 30 minutes idle with an eight-hour ceiling, and temporary evaluator secrets after judging and reconciliation. Purge encrypted chat and delivery details 30 days after closure and sanitized operational diagnostics after 14 days. Retain only necessary suppression tags while contact could recur. Keep protected operation evidence through the agreed replay and dispute windows. Confirm legal holds and backup expiry before any real use. No automated deletion of open cases or unresolved evidence.
+
+Emit only route templates, random trace IDs, timings, bounded reason and action enums, error categories and aggregate counts. Disable HTTP body capture, SQL bind logging, browser session replay and model prompt tracing. Never label metrics with AWB, phone, address, tokens, tenant keys or free text. Test storage, proxy, APM, errors and CI artifacts with synthetic canaries.
+
+On leakage, wrong booking or post-STOP contact, halt affected automation and egress, preserve minimal evidence, revoke compromised credentials, notify the designated owner through the approved incident process, determine scope and verify remediation before controlled restart. The [wrong-reschedule walkthrough](assumptions-and-risks.md#walkthrough-for-the-ops-head) covers communication to operations.

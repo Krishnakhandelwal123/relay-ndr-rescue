@@ -1,0 +1,86 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark,.dark *));
+@theme inline {
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-destructive: var(--destructive);
+  --color-accent: var(--accent);
+  --color-info: var(--info);
+  --radius-md: 6px;
+}
+:root,
+.light {
+  color-scheme: light;
+  --background: #f4f7f8;
+  --card: #fff;
+  --foreground: #10243b;
+  --muted-foreground: #506174;
+  --primary: #00695f;
+  --primary-foreground: white;
+  --border: #dbe3e9;
+  --input: #697e90;
+  --success: #14613d;
+  --warning: #854800;
+  --destructive: #a0263a;
+  --accent: #d9f8ee;
+  --info: #254fa2;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    color-scheme: dark;
+    --background: #0b1928;
+    --card: #14283b;
+    --foreground: #ebf3f8;
+    --muted-foreground: #b2c4d2;
+    --primary: #65e8cf;
+    --primary-foreground: #10243b;
+    --border: #31465a;
+    --input: #7895a7;
+    --success: #89e8b1;
+    --warning: #ffc780;
+    --destructive: #ffa5ad;
+    --accent: #163b3d;
+    --info: #9ac4ff;
+  }
+}
+.dark {
+  color-scheme: dark;
+  --background: #0b1928;
+  --card: #14283b;
+  --foreground: #ebf3f8;
+  --muted-foreground: #b2c4d2;
+  --primary: #65e8cf;
+  --primary-foreground: #10243b;
+  --border: #31465a;
+  --input: #7895a7;
+  --success: #89e8b1;
+  --warning: #ffc780;
+  --destructive: #ffa5ad;
+  --accent: #163b3d;
+  --info: #9ac4ff;
+}
+body {
+  font-family:
+    Inter, "Noto Sans Devanagari", "Noto Sans Tamil", system-ui, sans-serif;
+  line-height: 1.6;
+  background: var(--background);
+  color: var(--foreground);
+}
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+header :focus-visible {
+  outline-color: #65e8cf;
+}
+button:enabled {
+  cursor: pointer;
+}

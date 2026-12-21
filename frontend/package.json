@@ -1,0 +1,52 @@
+{
+  "name": "relay-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24.15.0 <25"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run typecheck && vite build",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run --pool=threads --maxWorkers=1",
+    "check": "npm run lint && npm run format:check && npm test && npm run build"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-is": "19.3.1",
+    "react-router": "8.5.5",
+    "@tanstack/react-query": "5.108.9",
+    "recharts": "3.11.3",
+    "lucide-react": "1.94.0",
+    "clsx": "2.1.1",
+    "tailwind-merge": "3.7.3",
+    "class-variance-authority": "0.7.1",
+    "@radix-ui/react-slot": "1.5.4"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/node": "24.19.5",
+    "vite": "8.4.5",
+    "@vitejs/plugin-react": "6.3.1",
+    "tailwindcss": "4.3.5",
+    "@tailwindcss/vite": "4.3.5",
+    "vitest": "5.1.2",
+    "jsdom": "31.3.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/jest-dom": "8.0.0",
+    "eslint": "10.17.0",
+    "@eslint/js": "10.0.1",
+    "typescript-eslint": "8.76.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.0",
+    "prettier": "3.10.3"
+  }
+}
