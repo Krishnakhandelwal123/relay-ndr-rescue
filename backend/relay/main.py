@@ -37,7 +37,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url=None,
         debug=False,
     )
+    from relay.api.desk import router as desk
+
     app.include_router(router)
+    app.include_router(desk)
     app.state.config = config
     if config.enable_eval:
         from relay.api.evaluation import router as evaluator

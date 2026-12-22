@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     relay_env: Literal["development", "test", "production"] = "production"
     database_url: SecretStr
     enable_eval: bool = False
+    web_origin: str = "http://127.0.0.1:5173"
+    web_openings: bool = False
     ai_provider: Literal["openai", "local"] = "openai"
     ai_model: str = "gpt-5.4-mini"
     openai_api_key: SecretStr | None = None

@@ -1,0 +1,74 @@
+{
+  "dataset": "Dellivery pilot v1.1",
+  "mode": "Deterministic fallback",
+  "transport": "Simulated TMS",
+  "source": "e75f6f9 · docs/agent-implementation-validation.md",
+  "total": 300,
+  "correct": 299,
+  "groups": 168,
+  "groupAccuracy": 99.4,
+  "structured": [
+    152,
+    152
+  ],
+  "unsafe": 0,
+  "duplicates": 0,
+  "tokens": 0,
+  "cost": 0,
+  "languages": {
+    "English": [
+      94,
+      94
+    ],
+    "Hinglish": [
+      87,
+      88
+    ],
+    "Hindi": [
+      69,
+      69
+    ],
+    "Tamil": [
+      49,
+      49
+    ]
+  },
+  "outcomes": {
+    "reattempt": [
+      97,
+      97
+    ],
+    "address_update": [
+      55,
+      55
+    ],
+    "prepaid": [
+      31,
+      31
+    ],
+    "rto": [
+      26,
+      26
+    ],
+    "no_reply": [
+      21,
+      21
+    ],
+    "close_politely": [
+      20,
+      20
+    ],
+    "redirect": [
+      17,
+      18
+    ],
+    "no_promise": [
+      17,
+      17
+    ],
+    "opt_out": [
+      15,
+      15
+    ]
+  }
+}

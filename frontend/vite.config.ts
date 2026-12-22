@@ -8,7 +8,11 @@ export default defineConfig({
   server: {
     host: "127.0.0.1",
     strictPort: true,
-    proxy: { "/health/": "http://127.0.0.1:8000" },
+    proxy: {
+      "/health/": "http://127.0.0.1:8000",
+      "/api/ops/": "http://127.0.0.1:8000",
+      "/api/chat/": "http://127.0.0.1:8000",
+    },
   },
   test: { environment: "jsdom", setupFiles: ["./src/test-setup.ts"] },
 });

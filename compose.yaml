@@ -8,6 +8,10 @@ x-backend: &backend
     DATABASE_URL: postgresql+psycopg://relay:${POSTGRES_PASSWORD:?Set a local URL-safe password}@db:5432/relay
     RELAY_ENV: development
     ENABLE_EVAL: "false"
+    WEB_ORIGIN: http://127.0.0.1:${RELAY_WEB_PORT:-18080}
+    TMS_TENANT_ID: ${TMS_TENANT_ID:-00000000-0000-0000-0000-000000000000}
+    TMS_API_KEY: ${TMS_API_KEY:-}
+    TMS_VAULT_HEX: ${TMS_VAULT_HEX:-}
   networks: [private]
   security_opt: ["no-new-privileges:true"]
 

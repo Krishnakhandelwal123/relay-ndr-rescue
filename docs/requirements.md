@@ -87,7 +87,7 @@ The evaluator plays customers in English, Hinglish, Hindi and Tamil and inspects
 
 ## Product experience traceability
 
-The approved architecture is the starting point for the [screen specification](ui-design.md). The following rows extend the discovery matrix with proposed frontend checks. They add no competition points. UX IDs refer to the [acceptance plan](ux-acceptance-criteria.md). The [web adapter additions](frontend-architecture.md#web-adapter-boundaries) are proposed application requirements only.
+The [screen specification](ui-design.md) and [acceptance plan](ux-acceptance-criteria.md) define the UX IDs below. The [frontend validation record](frontend-implementation-validation.md) maps delivered behavior to tests and unresolved measurement gaps. These checks add no competition points.
 
 | Source IDs | Priority | Product surface and acceptance evidence |
 |---|---|---|
@@ -99,7 +99,15 @@ The approved architecture is the starting point for the [screen specification](u
 | M3.1–M3.8, M6.1–M6.3, B2 | P0 | UX06a–e cover multilingual free text and choices, pincode evidence, payment, return, silence, takeover and suppression. |
 | E2, E3 | P0 | UX10 preserves the two evaluator endpoints exactly and exercises them independently of frontend assets, login and navigation. |
 | B3, G1.1 | P1 | UX06 and UX08 cover native scripts and aggregate language evaluation when a real run exists. |
-| G2 | P2 | UX09 covers the effective policy preview. Full configuration and enforcement still require T18. |
+| G2 | P2 | UX09 includes a lead-only revision-checked policy editor. New chats snapshot the approved brand rules. Existing chats retain theirs. |
+
+| Implementation evidence | Coverage and boundary |
+|---|---|
+| [API integration](../backend/tests/integration/test_web.py) | UX01, UX03–06, UX09. Verify brand restrictions, single-use access, session expiry, competing claims, replay, stale revision rejection and STOP. |
+| [Browser journey](../evaluation/browser.cjs) | UX01–09. Check real local metrics and filters, pagination, four languages, PIN correction, operator handoff, manual review, settings and recorded aggregate results on synthetic fixtures. |
+| [Component checks](../frontend/src/Desk.test.tsx) | UX01, UX03–06. Authentication gate, redacted errors, body-only search, Unicode, escaped message content and uncertain states. |
+| [Agent integration](../backend/tests/integration/test_agent.py) | UX06 and UX10. Exercise the existing agent, policy enforcement and separate evaluator contracts. |
+| Field evidence outstanding | C1, C2, G1.2. Browser openings cannot prove receipt. Terminal delivery, rescue, actual RTO, retry success and unit cost require additional evidence. |
 
 For M6.3, the approved evaluation design permits one immediate acknowledgment in the original interaction. A7 remains open for real outreach. Future messages are suppressed in both cases.
 

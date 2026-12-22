@@ -10,6 +10,7 @@ from typing import Literal, cast
 from uuid import UUID, uuid4
 
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from relay.application.dialogue import Action, Memory, Rules, decide
@@ -20,8 +21,9 @@ from relay.intelligence.extract import clean, detect, guard
 from relay.intelligence.phrases import say
 from relay.intelligence.provider import Local, Provider
 from relay.persistence.dialogue import Chat, Message, Proposal
-from relay.persistence.models import Customer, Ndr, Shipment, Tenant
+from relay.persistence.models import Brand, Customer, Ndr, Shipment, Tenant
 from relay.persistence.transport import Event, Operation
+from relay.persistence.web import BrandPolicy, Receipt
 from relay.policy.transport import ROUTES, AuthorizedAction, OptOut, Reattempt, decode
 from relay.security.vault import Vault
 
@@ -122,65 +124,103 @@ class Agent:
             assert customer
             if snapshot.opted_out:
                 customer.suppressed_at = customer.suppressed_at or self.now()
-            existing = await s.scalar(
-                select(Chat).where(Chat.tenant_id == self.t, Chat.ndr_id == n.id)
-            )
-            if existing:
-                handle = self.vault.open(f"handle:{existing.id}", existing.handle_enc).decode()
-                first = await s.scalar(
-                    select(Message).where(
-                        Message.chat_id == existing.id,
-                        Message.sequence == 1,
-                        Message.role == "bot",
-                    )
-                )
-                if customer.suppressed_at or existing.owner != "bot" or not first:
-                    return handle, []
-                return handle, [self.vault.open(f"message:{first.id}", first.content).decode()]
-            handle = secrets.token_urlsafe(32)
-            cid = uuid4()
-            lang = (
-                n.preferred_language
-                if n.preferred_language in rules.languages
-                else rules.languages[0]
-            )
-            m = Memory(
-                language=lang,
-                reason=n.reason,
-                rules=rules,
-                address_mode=n.reason == "ADDRESS_ISSUE",
-            )
-            c = Chat(
-                id=cid,
-                tenant_id=self.t,
-                customer_id=customer.id,
-                ndr_id=n.id,
-                shipment_id=shipment.id,
-                handle_tag=tag(handle),
-                handle_enc=self.vault.seal(f"handle:{cid}", handle.encode()),
-                state="initiated",
-            )
-            self.save(c, m)
-            s.add(c)
-            await s.flush()
-            record(s, c, "chat_initiated")
-            if customer.suppressed_at:
-                state(s, c, "opted_out")
-                return handle, []
-            if n.reason not in REASONS or (
-                n.preferred_language and n.preferred_language not in rules.languages
+            return await self.opening(s, n, shipment, customer, rules)
+
+    async def open_ingested(self, nid: UUID) -> UUID:
+        """Create one local inbox entry. This does not contact the customer."""
+        async with self.db.transaction() as s:
+            tenant = await s.get(Tenant, self.t, with_for_update=True)
+            n = await s.get(Ndr, nid, with_for_update=True)
+            if (
+                not tenant
+                or not tenant.active
+                or not n
+                or n.tenant_id != self.t
+                or n.status != "open"
             ):
-                self.escalate(s, c)
+                raise Fault("closed")
+            shipment = await s.get(Shipment, n.shipment_id)
+            assert shipment
+            customer = await s.get(Customer, shipment.customer_id, with_for_update=True)
+            brand = await s.get(Brand, shipment.brand_id)
+            assert customer and brand
+            policy = await s.scalar(
+                select(BrandPolicy).where(
+                    BrandPolicy.tenant_id == self.t, BrandPolicy.brand_id == brand.id
+                )
+            )
+            rules = Rules.model_validate(
+                policy.rules if policy else self.brands.get(brand.external_name, {})
+            )
+            await self.opening(s, n, shipment, customer, rules)
+            cid = await s.scalar(
+                select(Chat.id).where(Chat.tenant_id == self.t, Chat.ndr_id == n.id)
+            )
+            assert cid
+            return cid
+
+    async def opening(
+        self, s: AsyncSession, n: Ndr, shipment: Shipment, customer: Customer, rules: Rules
+    ) -> tuple[str, list[str]]:
+        existing = await s.scalar(
+            select(Chat).where(Chat.tenant_id == self.t, Chat.ndr_id == n.id)
+        )
+        if existing:
+            handle = self.vault.open(f"handle:{existing.id}", existing.handle_enc).decode()
+            first = await s.scalar(
+                select(Message).where(
+                    Message.chat_id == existing.id,
+                    Message.sequence == 1,
+                    Message.role == "bot",
+                )
+            )
+            if customer.suppressed_at or existing.owner != "bot" or not first:
                 return handle, []
-            opening = m.render(n.reason)
-            if rules.tone == "warm":
-                opening = m.render("thanks") + opening
-            if not n.preferred_language:
-                opening += " " + " / ".join(CHOICES[x] for x in rules.languages)
-            self.log(s, c, "bot", opening, "opening")
-            state(s, c, "waiting")
-            c.reminder = self.now() + timedelta(minutes=rules.remind_minutes)
-            return handle, [opening]
+            return handle, [self.vault.open(f"message:{first.id}", first.content).decode()]
+        handle = secrets.token_urlsafe(32)
+        cid = uuid4()
+        lang = (
+            n.preferred_language
+            if n.preferred_language in rules.languages
+            else rules.languages[0]
+        )
+        m = Memory(
+            language=lang,
+            reason=n.reason,
+            rules=rules,
+            address_mode=n.reason == "ADDRESS_ISSUE",
+        )
+        c = Chat(
+            id=cid,
+            tenant_id=self.t,
+            customer_id=customer.id,
+            ndr_id=n.id,
+            shipment_id=shipment.id,
+            handle_tag=tag(handle),
+            handle_enc=self.vault.seal(f"handle:{cid}", handle.encode()),
+            state="initiated",
+        )
+        self.save(c, m)
+        s.add(c)
+        await s.flush()
+        record(s, c, "chat_initiated")
+        if customer.suppressed_at:
+            state(s, c, "opted_out")
+            return handle, []
+        if n.reason not in REASONS or (
+            n.preferred_language and n.preferred_language not in rules.languages
+        ):
+            self.escalate(s, c)
+            return handle, []
+        opening = m.render(n.reason)
+        if rules.tone == "warm":
+            opening = m.render("thanks") + opening
+        if not n.preferred_language:
+            opening += " " + " / ".join(CHOICES[x] for x in rules.languages)
+        self.log(s, c, "bot", opening, "opening")
+        state(s, c, "waiting")
+        c.reminder = self.now() + timedelta(minutes=rules.remind_minutes)
+        return handle, [opening]
 
     async def invalidate(self, s: AsyncSession, c: Chat) -> None:
         if c.active:
@@ -197,8 +237,57 @@ class Agent:
         c.turn = c.lease = None
         state(s, c, "escalated")
 
-    async def takeover(self, cid: UUID, operator: UUID) -> None:
+    def check(self, c: Chat, customer: Customer, expected: tuple[int, int] | None) -> None:
+        if expected and (
+            expected != (c.version, c.epoch)
+            or customer.suppressed_at
+            or c.state in ("closed", "resolved", "opted_out")
+        ):
+            raise Fault("conflict")
+
+    async def release(
+        self, cid: UUID, operator: UUID, expected: tuple[int, int], resume: bool
+    ) -> None:
         async with self.locked(cid) as (s, c, customer):
+            self.check(c, customer, expected)
+            if c.operator != operator or c.owner != "human":
+                raise Fault("conflict")
+            if resume and (
+                c.pending
+                or await s.scalar(
+                    select(Operation.id).where(
+                        Operation.shipment_id == c.shipment_id,
+                        Operation.state.in_(
+                            ("manual_review", "executing", "pending", "verification_required")
+                        ),
+                    )
+                )
+            ):
+                raise Fault("conflict")
+            await self.invalidate(s, c)
+            c.operator = None
+            self.escalate(s, c)
+            if resume:
+                m = self.memory(c)
+                self.save(
+                    c,
+                    Memory(
+                        language=m.language,
+                        reason=m.reason,
+                        rules=m.rules,
+                        address_mode=m.reason == "ADDRESS_ISSUE",
+                    ),
+                )
+                c.owner = "bot"
+                c.outcome = None
+                state(s, c, "collecting")
+            record(s, c, "ai_resumed" if resume else "released")
+
+    async def takeover(
+        self, cid: UUID, operator: UUID, expected: tuple[int, int] | None = None
+    ) -> None:
+        async with self.locked(cid) as (s, c, customer):
+            self.check(c, customer, expected)
             if c.operator and c.operator != operator:
                 raise Fault("conflict")
             await self.invalidate(s, c)
@@ -210,9 +299,14 @@ class Agent:
             record(s, c, "takeover")
 
     async def operator_send(
-        self, cid: UUID, operator: UUID, template: Literal["human", "clarify", "redirect"]
+        self,
+        cid: UUID,
+        operator: UUID,
+        template: Literal["human", "clarify", "redirect"],
+        expected: tuple[int, int] | None = None,
     ) -> list[str]:
         async with self.locked(cid) as (s, c, customer):
+            self.check(c, customer, expected)
             if (
                 c.owner != "human"
                 or c.operator != operator
@@ -292,10 +386,25 @@ class Agent:
         await self.finish(cid, oid)
         return [ack]
 
-    async def receive(self, cid: UUID, text: str) -> list[str]:
+    async def receive(
+        self, cid: UUID, text: str, *, web: tuple[UUID, int, int, UUID | None] | None = None
+    ) -> list[str]:
         if guard(clean(text)) == "opt_out":
             return await self.stop(cid, text)
         async with self.locked(cid) as (s, c, customer):
+            if web:
+                token, version, epoch, proposal = web
+                accepted = await s.scalar(
+                    insert(Receipt)
+                    .values(chat_id=cid, token=token)
+                    .on_conflict_do_nothing()
+                    .returning(Receipt.id)
+                )
+                if not accepted:
+                    return []
+                self.check(c, customer, (version, epoch))
+                if proposal != c.active or c.pending:
+                    raise Fault("conflict")
             c.reminder = None
             if (
                 customer.suppressed_at
@@ -307,6 +416,19 @@ class Agent:
             if c.turn:
                 raise Fault("conflict")
             msg = self.log(s, c, "customer", text)
+            if web and text in CHOICES.values():
+                m = self.memory(c)
+                for language in m.rules.languages:
+                    if CHOICES[language] == text:
+                        await self.invalidate(s, c)
+                        m.language = language
+                        m.unclear = 0
+                        m.proposal = None
+                        self.save(c, m)
+                        state(s, c, "collecting")
+                        reply = m.render(m.reason)
+                        self.log(s, c, "bot", reply, "language")
+                        return [reply]
             pending = c.pending
             if not pending:
                 c.turn = msg.id

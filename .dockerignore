@@ -3,6 +3,8 @@
 !backend/migrations/**/*.py
 !backend/migrations/script.py.mako
 !backend/alembic.ini
+!backend/relay/api/fallback.json
+!frontend/public/fonts/**
 !backend/Dockerfile
 !pyproject.toml
 !uv.lock

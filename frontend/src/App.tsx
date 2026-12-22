@@ -64,7 +64,7 @@ function ServiceRow({ probe, label }: { probe: Probe; label: string }) {
   );
 }
 
-export function App() {
+export function Status() {
   return (
     <>
       <header className="bg-[#10243B] text-white">

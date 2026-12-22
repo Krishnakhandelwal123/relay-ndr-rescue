@@ -18,7 +18,7 @@ from relay.integrations.tms import TMS
 from relay.intelligence.provider import provider
 from relay.persistence.db import Database
 from relay.persistence.dialogue import Chat
-from relay.persistence.models import Tenant
+from relay.persistence.models import Ndr, Tenant
 from relay.security.logging import configure_logging
 from relay.security.vault import Vault
 
@@ -49,6 +49,23 @@ async def transport(db: Database, settings: Settings) -> None:
                         await intake.poll("closed", max_pages=1)
                     else:
                         await ledger.recover()
+                        if settings.web_openings and row.kind == "test":
+                            async with db.transaction() as s:
+                                openings = (
+                                    await s.scalars(
+                                        select(Ndr.id)
+                                        .outerjoin(Chat, Chat.ndr_id == Ndr.id)
+                                        .where(
+                                            Ndr.tenant_id == tenant,
+                                            Ndr.status == "open",
+                                            Chat.id.is_(None),
+                                        )
+                                        .order_by(Ndr.attempted_at)
+                                        .limit(25)
+                                    )
+                                ).all()
+                            for nid in openings:
+                                await agent.open_ingested(nid)
                         async with db.transaction() as s:
                             ids = (
                                 await s.scalars(

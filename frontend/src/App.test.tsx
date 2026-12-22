@@ -2,7 +2,7 @@ import { render, screen, cleanup, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { expect, it, afterEach, vi } from "vitest";
-import { App } from "./App";
+import { Status as App } from "./App";
 
 afterEach(() => {
   cleanup();

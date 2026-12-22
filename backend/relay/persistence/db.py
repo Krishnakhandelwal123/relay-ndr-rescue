@@ -32,7 +32,7 @@ class Database:
                 return bool(
                     await conn.scalar(
                         text(
-                            "SELECT version_num = '0004' AND to_regclass('public.chat') IS NOT NULL "
+                            "SELECT version_num = '0005' AND to_regclass('public.web_access') IS NOT NULL "
                             "FROM alembic_version"
                         )
                     )

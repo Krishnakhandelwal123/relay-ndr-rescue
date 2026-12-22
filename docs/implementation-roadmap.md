@@ -1,8 +1,10 @@
-# Five-day delivery plan • product design under review
+# Five-day delivery plan and milestone status
 
-The architectural direction is approved. The [product experience](ui-design.md) and [frontend architecture](frontend-architecture.md) await design approval. This plan authorizes no repository creation, environment changes, live writes or deployment.
+Discovery, architecture, design, foundation, transport and multilingual agent milestones were approved before this frontend milestone. The [implementation record](frontend-implementation-validation.md) supersedes the estimates below for delivered scope. The desk, chat, reconciliation, lead policy editor and aggregate evaluation view use authenticated APIs and migration 0005.
 
-## Effort and order
+The next gate is final evaluation in a separate approved sandbox. Repeat the hidden-contract journey, check real latency and quota pressure, verify ambiguous-write evidence and review native copy with speakers. Before field use, agree on link distribution, contact receipts, retention, terminal delivery events and the cost feed. Public deployment and external messaging remain out of scope.
+
+## Original estimates and delivery order
 
 Estimate **40 engineering hours** for a narrow demonstration by one experienced full-stack engineer. This assumes access to a suitable host, identity provider, approved model, deployment secrets, reviewer availability and isolated sandbox data on day one. It is an aggressive estimate with limited contingency. Unavailable credentials, unexpected API behavior or slow provider approvals can move the schedule. A production rollout and four-week outcome measurement are separate.
 
