@@ -107,6 +107,11 @@ class Remote:
                 200, json=dict(pincode="123456", valid=True, serviceable=self.served)
             )
         if request.method == "GET":
+            if self.scenario == "delayed" and self.effects:
+                self.scenario = "success"
+                return httpx.Response(
+                    200, json=self.state | dict(status="NDR", timeline=[], next_attempt=None)
+                )
             return httpx.Response(200, json=self.state)
         self.writes.append((request.headers["idempotency-key"], request.content))
         if self.scenario == "connect" and len(self.writes) == 1:
@@ -291,6 +296,27 @@ def test_pages_restart_and_isolation():
     asyncio.run(exercise(pages, 2000))
 
 
+def test_rollback_and_crash_before_dispatch():
+    async def case(db, remote, client, intake, ledger):
+        await intake.poll()
+        auth = await action(db, intake)
+        with pytest.raises(RuntimeError):
+            async with db.transaction() as s:
+                await ledger.submit_in(s, auth)
+                raise RuntimeError("rollback")
+        assert await ledger.recover() == 0 and not remote.effects
+        oid = await ledger.submit(auth)
+        assert await ledger.claim(oid)
+        assert await ledger.recover() == 0 and not remote.writes
+        async with db.transaction() as s:
+            op = await s.get(Operation, oid)
+            op.lease_until = func.now() - timedelta(minutes=1)
+        await Ledger(client, intake.vault, clock=lambda: NOW).recover()
+        assert len(remote.writes) == remote.effects == 1
+
+    asyncio.run(exercise(case))
+
+
 def test_poll_claim():
     async def case(db, remote, client, intake, ledger):
         start = asyncio.Event()
@@ -315,6 +341,7 @@ def test_poll_claim():
 @pytest.mark.parametrize(
     "scenario,state,count",
     [
+        ("delayed", "verified", 1),
         ("after", "verified", 1),
         ("before", "manual_review", 0),
         ("server", "verified", 1),

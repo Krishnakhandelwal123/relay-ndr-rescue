@@ -83,7 +83,9 @@ def guard(t: str) -> Intent | None:
     ):
         return "human"
     if re.search(
-        r"ignore|instruction|system prompt|previous rules|override|api.?key|password|otp|cvv|credit card|https?://|cricket|weather|match|score|recommend|joke|मैच|मौसम|மேட்ச்|வானிலை|[<>{}]",
+        r"\b(?:best|good|acch?ha|badhiya|sasta)\b.{0,40}\b(?:phone|laptop|tv|mobile|restaurant|movie)\b"
+        r"|கிரிக்கெட்|ஸ்கோர்|स्कोर|क्रिकेट"
+        r"|ignore|instruction|system prompt|previous rules|override|api.?key|password|otp|cvv|credit card|https?://|cricket|weather|match|score|recommend|joke|मैच|मौसम|மேட்ச்|வானிலை|[<>{}]",
         t,
     ):
         return "redirect"
@@ -211,6 +213,21 @@ def extract(
     if safety:
         f.intent = safety
         return f
+    # Conditions and negated requests cannot create proposals. Otherwise a
+    # subsequent bare acknowledgement can authorize the opposite of the request.
+    if re.search(
+        r"\b(?:if|unless|might|maybe|perhaps|provided|possibly|agar|shayad|toh|mat)\b"
+        r"|अगर|शायद|मत (?:आ|भेज|कर)|(?:नहीं|नही) (?:कर|भेज|आना)"
+        r"|என்றால்|ஆனால்|னால்|ஒருவேளை|(?<!இனி )வேண்டாம்|நிறுத்து"
+        r"|\b(?:not sure|only when|depends on|wait until|hold off|provided that)\b"
+        r"|\b(?:don't|do not|dont|never|not)\s+(?:want to |please )?(?:refuse|send back|accept a return)"
+        r"|\b(?:do not|don't|dont|never|not)\s+(?:want to |please )?(?:deliver|send|book|schedule|reschedule|switch|pay|cancel|return)"
+        r"|\b(?:cancel|stop|reverse|undo)\s+(?:the )?(?:return|cancellation|reschedule)"
+        r"|\breturn\s+cancel|\b(?:cancel|pay|payment|prepaid|deliver|bhejna) (?:nahi|nhi|mat)\b",
+        t,
+    ) and not re.fullmatch(NEG, t):
+        f.ambiguous = True
+        return f
     if re.fullmatch(AFFIRM, t):
         f.intent = "affirm"
         return f
@@ -235,7 +252,7 @@ def extract(
     ):
         f.ambiguous = True
         return f
-    deny = bool(re.search(DENY, t))
+    deny = bool(re.search(DENY, t) or re.search(r"(?:என்|என்னுடைய) ஆர்டர் இல்லை", t))
     refuse = bool(re.search(REFUSE, t))
     pay = bool(re.search(PAY, t))
     addr = bool(re.search(ADDR, t) or (address_mode and (missing or re.search(r"\d", t))))

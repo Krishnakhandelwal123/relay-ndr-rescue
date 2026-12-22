@@ -57,7 +57,25 @@ def test_isolated_browser_lifecycle():
                     "ops/login", json={}, headers={"Origin": "https://untrusted.invalid"}
                 )
             ).status_code == 403
+            lead.cookies.set("relay_ops", "fixed", domain="127.0.0.1", path="/api/ops")
             await sign_in(lead, "lead")
+            for bad in ({"age": 10**30}, {"age": -1}, {"end": "9999-12-31"}):
+                assert (await lead.post("ops/cases", json=bad)).status_code == 422
+            assert (await lead.post("ops/cases", json={"search": "' OR 1=1 --"})).json()[
+                "total"
+            ] == 0
+            assert (
+                await lead.post(first, json={"action": "refund", "version": 0, "epoch": 0})
+            ).status_code == 422
+            assert (
+                await lead.post("ops/logout", json={}, headers={"X-Relay": ""})
+            ).status_code == 403
+            original = lead.cookies.get("relay_ops")
+            assert original and original != "fixed"
+            await sign_in(lead, "lead")
+            assert lead.cookies.get("relay_ops") != original
+            guest.cookies.set("relay_ops", original, domain="127.0.0.1", path="/api/ops")
+            assert (await guest.get("ops/session")).status_code == 401
             await sign_in(restricted, "desk")
             assert (await restricted.get(second)).status_code == 404
             assert (await restricted.get("ops/report")).status_code == 403
@@ -141,5 +159,14 @@ def test_isolated_browser_lifecycle():
                     row.expires = now() - timedelta(minutes=1)
             assert (await guest.get("chat/thread")).status_code == 401
             assert (await restricted.get(first)).status_code == 401
+            for _ in range(5):
+                failed = await restricted.post(
+                    "ops/login", json={"username": "desk" + tid.hex, "password": "invalid"}
+                )
+                assert failed.status_code == 401
+            blocked = await restricted.post(
+                "ops/login", json={"username": "desk" + tid.hex, "password": password}
+            )
+            assert blocked.status_code == 429
 
     asyncio.run(check())

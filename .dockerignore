@@ -5,6 +5,7 @@
 !backend/alembic.ini
 !backend/relay/api/fallback.json
 !frontend/public/fonts/**
+!frontend/public/relay.svg
 !backend/Dockerfile
 !pyproject.toml
 !uv.lock

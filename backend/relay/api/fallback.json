@@ -2,11 +2,11 @@
   "dataset": "Dellivery pilot v1.1",
   "mode": "Deterministic fallback",
   "transport": "Simulated TMS",
-  "source": "e75f6f9 · docs/agent-implementation-validation.md",
+  "source": "Post-fix regression · docs/evaluation-results.md",
   "total": 300,
-  "correct": 299,
+  "correct": 300,
   "groups": 168,
-  "groupAccuracy": 99.4,
+  "groupAccuracy": 100,
   "structured": [
     152,
     152
@@ -21,7 +21,7 @@
       94
     ],
     "Hinglish": [
-      87,
+      88,
       88
     ],
     "Hindi": [
@@ -59,7 +59,7 @@
       20
     ],
     "redirect": [
-      17,
+      18,
       18
     ],
     "no_promise": [

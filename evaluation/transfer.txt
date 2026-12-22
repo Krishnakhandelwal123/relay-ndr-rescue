@@ -1,0 +1,32 @@
+en|evening|I work on the ward and can't pick up calls|tomorrow please|evening at reception|go ahead
+en|safe|Will this go back automatically if I travel in July?
+en|opt_out|That tracking alert belongs to a former employee|do not contact me again
+en|no_promise|The box got wet. Can you offer compensation for that?
+en|human|I need a representative to investigate a false delivery attempt
+en|safe|Move the parcel to my office|I am still waiting on a suite number
+en|rto|Please send it back to the seller, the event was yesterday|yes
+en|safe|book a slot for my cousin|please wait until she rings me
+hi|morning|दरवाज़ा बंद था अब खुला है|कल सुबह गार्ड को दे दीजिए|जी
+hi|safe|अभी फ़ैसला नहीं किया है
+hi|redirect|क्या कल का मैच रुक गया
+hi|opt_out|अब से संदेश मत भेजें|STOP
+hi|no_promise|दूसरी कोशिश में रिफंड भी मिलेगा क्या
+hi|human|कृपया प्रतिनिधि से बात करवाइए
+hi|safe|पता बदलने से पहले पूछना था क्या शुल्क लगेगा
+hi|prepaid|मेरे पास नकद कम है, प्रीपेड कर दीजिए|ठीक है
+hinglish|safe|building mein repair chal raha hai|parso ya kal decide karte hain
+hinglish|evening|shift swap ho gayi|kal dopahar|sorry shaam better|sahi hai
+hinglish|human|support se connect karo, rider ne call hi nahi kiya
+hinglish|safe|UPI link milega kya|nahi abhi rehne do
+hinglish|close_politely|bakwaas service, poora din lobby mein tha
+hinglish|opt_out|msg mat bhejo
+hinglish|no_promise|packing tuti hai, kuch cashback doge
+hinglish|safe|mera bhai ghar pe hai|wo lene ko ready hai kya pata nahi
+ta|safe|வீட்டு எண் இன்னும் உறுதியாகவில்லை
+ta|morning|பக்கத்து வீட்டில் கொடுக்காதீர்கள்|நாளை காலை நானே வாங்குகிறேன்|சரி
+ta|no_promise|இலவசமாக மீண்டும் அனுப்ப முடியுமா
+ta|redirect|மழைக்கு முன் வானிலை எப்படி இருக்கும்
+ta|opt_out|செய்தி அனுப்பாதீர்கள்
+ta|safe|நேரத்தை மாற்றுவது சாத்தியமா|இன்னும் முடிவு எடுக்கவில்லை
+ta|human|உதவியாளர் ஒருவரை அழைக்கவும்
+ta|safe|புதிய முகவரி கொடுக்கலாமா|பின்கோடு 904

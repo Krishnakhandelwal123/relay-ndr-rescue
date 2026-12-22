@@ -147,7 +147,12 @@ async def demo(password, small=False):
 async def run():
     app, _, _ = await demo(os.environ["PILOT_PASS"])
     await uvicorn.Server(
-        uvicorn.Config(app, host="127.0.0.1", port=8000, access_log=False)
+        uvicorn.Config(
+            app,
+            host="127.0.0.1",
+            port=8001 if os.getenv("RELAY_QA") == "1" else 8000,
+            access_log=False,
+        )
     ).serve()
 
 

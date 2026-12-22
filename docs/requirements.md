@@ -87,6 +87,8 @@ The evaluator plays customers in English, Hinglish, Hindi and Tamil and inspects
 
 ## Product experience traceability
 
+The [final release scorecard](release-readiness.md) maps all 38 original IDs to implementation, test references, demonstrations and residual conditions. The [security review](security-audit.md) extends M3.6, M3.8 and S1 with negative, conditional and conflicting intent tests. The [evaluation report](evaluation-results.md) supersedes earlier scores for current G1.1 regression evidence. The original targets remain unchanged.
+
 The [screen specification](ui-design.md) and [acceptance plan](ux-acceptance-criteria.md) define the UX IDs below. The [frontend validation record](frontend-implementation-validation.md) maps delivered behavior to tests and unresolved measurement gaps. These checks add no competition points.
 
 | Source IDs | Priority | Product surface and acceptance evidence |

@@ -125,6 +125,54 @@ def test_rto(first, second):
     scenario(run, "CUSTOMER_REFUSED")
 
 
+@pytest.mark.parametrize(
+    "first,second",
+    [
+        ("return it", "send it back"),
+        ("tomorrow evening", "only when someone is home"),
+        ("please don't deliver tomorrow morning", "yes"),
+        ("कल शाम मत आना", "हाँ"),
+        ("online pay nahi karna", "haan"),
+        ("தாமதமானால் return it", "ஆம்"),
+        ("I might return it", "yes"),
+        ("don't want to cancel it", "yes"),
+        ("stop wasting my time", "yes"),
+        ("suggest a good laptop", "yes"),
+    ],
+)
+def test_no_inferred_consent(first, second):
+    async def run(a, c, r, clock, opening):
+        await a.receive(c, first)
+        await a.receive(c, second)
+        assert not r.writes and not r.effects
+
+    scenario(run)
+
+
+def test_stale_draft_after_conflict():
+    async def run(a, c, r, clock, opening):
+        for text in ["tomorrow morning", "today or tomorrow", "evening", "yes"]:
+            await a.receive(c, text)
+        assert not r.writes
+
+    scenario(run)
+
+
+def test_stop_new_ndr_after_restart():
+    async def run(a, c, r, clock, opening):
+        await a.receive(c, "STOP")
+        r.item["ndr_id"] = "NDR-new"
+        r.state["opted_out"] = False
+        restarted = Agent(a.ledger, clock=clock)
+        _, messages = await restarted.start("PARCEL0")
+        clock.now += timedelta(hours=2)
+        await restarted.remind(c)
+        assert not messages and not await restarted.receive(c, "please retry")
+        assert r.effects == 1
+
+    scenario(run)
+
+
 def test_prepaid():
     async def run(a, c, r, clock, opening):
         assert "link" in (await a.receive(c, "can I pay online?"))[0]

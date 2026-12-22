@@ -1,7 +1,10 @@
 // Only against integration.web_demo with a fresh synthetic database.
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
-const origin = "http://127.0.0.1:5173";
+const origin =
+  process.env.RELAY_QA === "1"
+    ? "http://127.0.0.1:5174"
+    : "http://127.0.0.1:5173";
 const seen = new Set();
 const button = (p, name) => p.getByRole("button", { name, exact: true });
 const link = (p, name) => p.getByRole("link", { name, exact: true });
@@ -22,9 +25,22 @@ async function run() {
   });
   page.setDefaultTimeout(35000);
   const failures = [];
-  page.on("pageerror", (err) => failures.push(err.name));
+  function monitor(p) {
+    p.on("pageerror", (err) => failures.push(err.name));
+    p.on("console", (msg) => {
+      if (
+        msg.type() === "error" &&
+        !/Failed to load resource:.*(401|ERR_FAILED)/.test(msg.text())
+      )
+        failures.push("unexpected console error");
+    });
+  }
+  monitor(page);
   try {
     await page.goto(origin);
+    const icon = await page.locator('link[rel="icon"]').getAttribute("href");
+    assert.equal(icon, "/relay.svg");
+    assert.equal((await page.request.get(origin + icon)).status(), 200);
     await page.getByLabel("Username").waitFor();
     await shot(page, "entry");
     await page.keyboard.press("Tab");
@@ -90,7 +106,7 @@ async function run() {
         viewport: { width: 390, height: 844 },
       });
       p.setDefaultTimeout(35000);
-      p.on("pageerror", (err) => failures.push(err.name));
+      monitor(p);
       await p.goto(origin + url);
       await p.locator(".bubble").first().waitFor();
       assert.equal(p.url(), origin + "/chat");
@@ -218,7 +234,7 @@ async function run() {
     await page.getByText(/Saved · revision/).waitFor();
     await shot(page, "brands");
     await link(page, "Evaluation").click();
-    await page.getByText("99.67%").waitFor();
+    await page.getByText("300 / 300").waitFor();
     await shot(page, "evaluation");
     await button(page, "Sign out").click();
     await page.getByLabel("Username").waitFor();

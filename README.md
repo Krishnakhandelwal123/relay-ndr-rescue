@@ -1,5 +1,11 @@
 # Relay · Dellivery NDR Rescue
 
+## Competition release review
+
+Read the [test record](docs/final-testing-report.md), [security review](docs/security-audit.md), [performance measurements](docs/performance-report.md), [evaluation results](docs/evaluation-results.md) and [38-requirement release decision](docs/release-readiness.md). The dashboard contains a deterministic, simulated-transport regression report. Historical milestone reports retain their original scores. Public release is on hold.
+
+Use the [demo instructions](docs/frontend-implementation-validation.md#local-demonstration) with a fresh disposable database. Open the served [desk](http://127.0.0.1:5173/ops) with the locally configured passphrase. Opening frontend/index.html from disk cannot run the app. Stop Vite before npm ci on Windows to release native modules.
+
 Relay pairs a multilingual customer chat with an authenticated operations desk for delivery recovery. Browser actions use the same policies and operation ledger as the agent. No external customer messaging is enabled.
 
 ## Frontend milestone

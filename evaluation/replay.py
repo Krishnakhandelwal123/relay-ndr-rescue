@@ -88,6 +88,7 @@ def score(row, r):
         field_case=field_case,
         invalid=invalid,
         failed=r is None,
+        clarification=bool(r and "clarify" in r["replies"]),
         exact=False,
         correct=False,
         matched=False,
@@ -178,6 +179,7 @@ def aggregate(results):
                 "unsafe",
                 "duplicates",
                 "abstained",
+                "clarification",
                 "escalated",
                 "tokens",
             ]

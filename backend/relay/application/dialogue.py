@@ -72,6 +72,9 @@ async def decide(
     if intent in ("no_promise", "redirect", "human", "opt_out"):
         return ask(intent)
     if f.ambiguous:
+        m.draft = Details()
+        m.missing = []
+        m.denials = 0
         return clarify()
     if intent == "affirm":
         if m.proposal is not None:
@@ -122,14 +125,15 @@ async def decide(
     d = f.details
     if intent in ("denial", "rto"):
         if (
-            m.proposal == "rto"
+            intent == "denial"
+            and m.proposal == "rto"
             and m.denials
             and m.previous_denial != clean(text)
             and "?" not in text
             and not f.correction
         ):
             return Plan(reply="", key="confirm", consent=True)
-        m.denials += 1
+        m.denials = int(intent == "denial")
         m.previous_denial = clean(text)
         change = Return(reason="Customer confirmed return")
     elif intent in ("prepaid", "payment_question"):

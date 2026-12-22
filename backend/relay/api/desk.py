@@ -58,11 +58,11 @@ class Filters(BaseModel):
     reason: str = ""
     language: str = ""
     start: date | None = None
-    end: date | None = None
+    end: date | None = Field(default=None, lt=date.max)
     search: str = Field(default="", max_length=128)
     status: str = ""
     owner: str = ""
-    age: int = 0
+    age: int = Field(default=0, ge=0, le=5256000)
     write: str = ""
     outcome: str = ""
     page: int = Field(1, ge=1, le=100000)
