@@ -340,6 +340,9 @@ class Ledger:
                     validate_time(change, self.now(), claim.expires_at)
                 row = await self._owned(s, claim)
                 if event == "dispatch":
+                    permit = self.db.dispatch_permit
+                    if permit is not None and not permit.is_file():
+                        raise Fault("paused")
                     assert before
                     row.baseline = self.vault.seal(
                         f"before:{claim.id}", before.model_dump_json().encode()
@@ -421,7 +424,7 @@ class Ledger:
                 except Fault as e:
                     if e.code in ("validation", "closed"):
                         return await self._finish(claim, "rejected", e.code)
-                    if e.code in ("authentication", "missing", "conflict"):
+                    if e.code in ("authentication", "missing", "conflict", "paused"):
                         return await self._finish(claim, "manual_review", e.code)
                     if e.code in ("connect", "throttled") and attempt < 2:
                         async with self.db.transaction() as s:

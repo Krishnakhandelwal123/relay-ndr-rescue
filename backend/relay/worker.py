@@ -124,6 +124,8 @@ async def run() -> None:
 if __name__ == "__main__":
     if "--health" in sys.argv:
         sys.exit(
-            0 if heartbeat.is_file() and time.time() - heartbeat.stat().st_mtime < 45 else 1
+            0
+            if heartbeat.is_file() and 0 <= time.time() - heartbeat.stat().st_mtime < 45
+            else 1
         )
     asyncio.run(run())

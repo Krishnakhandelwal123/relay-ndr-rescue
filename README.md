@@ -1,8 +1,66 @@
 # Relay · Dellivery NDR Rescue
 
+Relay helps a delivery desk recover failed cash-on-delivery shipments through a WhatsApp-style web chat. The pilot aims to lower return-to-origin from 31% to below 24% in four weeks, achieve over 70% successful re-attempts and keep median resolution below two hours. These targets require delivery evidence beyond a confirmed booking.
+
+**Competition release candidate** · [Deploy](docs/deployment-guide.md) · [Validation](docs/deployment-validation.md) · [Operations](docs/operations-runbook.md) · [CI runs](https://github.com/Krishnakhandelwal123/relay-ndr-rescue/actions/workflows/ci.yml)
+
+No public application URL has been verified. Use the local instructions below. Operator access requires private provisioning. Never paste a sandbox key into the chat.
+
+## How Relay works
+
+```mermaid
+flowchart LR
+    Browser[React desk and chat] --> Edge[Caddy HTTPS and Nginx]
+    Judges[Evaluator] --> Edge
+    Edge --> API[FastAPI]
+    API --> Agent[Language and policy checks]
+    Worker[Polling and recovery worker] --> Agent
+    Agent --> DB[(PostgreSQL ledger and conversations)]
+    Agent --> TMS[Official sandbox]
+    Worker --> TMS
+```
+
+Python 3.12, SQLAlchemy, psycopg and Alembic back the API and worker. React, TypeScript and Vite power the UI. Docker Compose runs the services. The desk filters cases, displays timelines and metrics, and supports human takeover and brand settings. The agent handles English, Hindi, Hinglish and Tamil, revises proposals before confirmation, checks pincodes, suppresses STOP and reconciles uncertain writes. Voice and real customer outreach are disabled.
+
+## Automated evaluator
+
+The release proxy forwards these routes to the real sandbox path when enabled. No operator login is required. Replace placeholders privately. Treat conversation IDs as secrets. Each response follows completion of applicable action and verification processing. Inspect the sandbox for confirmed effects. An unresolved operation can require review.
+
+`POST /api/eval/conversations`
+
+Request
+```json
+{"awb": "...", "tms_api_key": "..."}
+```
+Response
+```json
+{"conversation_id": "...", "messages": [{"text": "..."}]}
+```
+
+`POST /api/eval/conversations/{id}/messages`
+
+Request
+```json
+{"text": "..."}
+```
+Response
+```json
+{"messages": [{"text": "..."}]}
+```
+
+## Results and limitations
+
+The last complete deterministic replay scored 300/300 rows across 168 distinct input groups with 152/152 field checks. The team had seen the samples. A repeat during a host clock jump scored 293/300. Separate challenge and transfer runs scored 94/100 and 31/32. These local tests used simulated transport. They do not estimate hidden-test accuracy, actual rescues or live model costs. No funded LLM or voice integration was validated.
+
+## Synthetic demonstration
+
+![Recovery overview with generated activity](docs/screenshots/overview.png)
+![Operator reviewing a synthetic case](docs/screenshots/workspace.png)
+![Tamil customer chat with synthetic data](docs/screenshots/tamil.png)
+
 ## Competition release review
 
-Read the [test record](docs/final-testing-report.md), [security review](docs/security-audit.md), [performance measurements](docs/performance-report.md), [evaluation results](docs/evaluation-results.md) and [38-requirement release decision](docs/release-readiness.md). The dashboard contains a deterministic, simulated-transport regression report. Historical milestone reports retain their original scores. Public release is on hold.
+Read the [test record](docs/final-testing-report.md), [security review](docs/security-audit.md), [performance measurements](docs/performance-report.md), [evaluation results](docs/evaluation-results.md) and [38-requirement release decision](docs/release-readiness.md). The dashboard contains a deterministic, simulated-transport regression report. Historical milestone reports retain their original scores. Public application hosting is pending.
 
 Use the [demo instructions](docs/frontend-implementation-validation.md#local-demonstration) with a fresh disposable database. Open the served [desk](http://127.0.0.1:5173/ops) with the locally configured passphrase. Opening frontend/index.html from disk cannot run the app. Stop Vite before npm ci on Windows to release native modules.
 
@@ -10,7 +68,7 @@ Relay pairs a multilingual customer chat with an authenticated operations desk f
 
 ## Frontend milestone
 
-See [frontend validation and local demonstration](docs/frontend-implementation-validation.md) for the isolated synthetic journey, operator provisioning, metrics and test evidence. Apply migration **0005**. An empty database has no default login. The desk lives at `/ops`, and a lead can issue a single-use invitation to `/chat`. The Vite and Nginx proxies allow browser API routes and health checks. Keep evaluator traffic on the separate FastAPI origin.
+See [frontend validation and local demonstration](docs/frontend-implementation-validation.md) for the isolated synthetic journey, operator provisioning, metrics and test evidence. Apply migration **0005**. An empty database has no default login. The desk lives at `/ops`, and a lead can issue a single-use invitation to `/chat`. The Vite and Nginx proxies allow browser API routes and health checks. For local development use the separate FastAPI origin. The release proxy exposes the two evaluator paths on the same HTTPS origin.
 
 ## Conversation milestone
 
@@ -22,7 +80,7 @@ The two POST paths are `/api/eval/conversations` and `/api/eval/conversations/{i
 
 Read the [TMS integration and validation record](docs/tms-integration-validation.md) before activating a worker. Use a dedicated sandbox key, stable tenant UUID and a separate secret for encrypted fields. Keep those values out of the browser, Git and shell history. The native worker can poll and reconcile without the frontend. Compose passes configured TMS settings to backend containers only and leaves polling disabled.
 
-Run the database-backed reliability suite with the disposable test configuration described below. The automated suite uses an HTTPX simulator and never calls the hosted sandbox. Ingestion does not send chat messages. Shipment actions require a trusted internal authorization. No public mutation route exists.
+Run the database-backed reliability suite with the disposable test configuration described below. The automated suite uses an HTTPX simulator and never calls the hosted sandbox. Ingestion does not send chat messages. Shipment actions require a trusted internal authorization. Only guarded sandbox flows may initiate changes.
 
 ## Start with Docker Compose
 
@@ -114,6 +172,6 @@ Outside test mode integration tests skip. Never run a downgrade on a shared data
 - frontend/src contains the React desk, customer chat, shared primitives and typed HTTP adapters. Never expose private values through VITE_ variables.
 - Production requires a credentialed postgresql+psycopg URL with sslmode=verify-full. Only development loads .env. Test requires an explicit _test database. ENABLE_EVAL defaults to false and leaves both evaluator paths unregistered.
 - Store no real data. The current transport layer protects sensitive identifiers and payloads and records suppression. Before real outreach, complete tenant authorization, row policies, key rotation, consent enforcement and retention review. A health check is not a security certification.
-- Keep the pilot pack outside the repository. Do not publish a remote until eligibility and account configuration are confirmed.
+- Keep the pilot pack outside the repository. Never add raw fixtures, private credentials or database dumps.
 
 Read the [validation record](docs/foundation-validation.md), [architecture](docs/architecture.md), [database plan](docs/database-design.md), [security design](docs/security-design.md) and [roadmap](docs/implementation-roadmap.md).

@@ -296,6 +296,20 @@ def test_pages_restart_and_isolation():
     asyncio.run(exercise(pages, 2000))
 
 
+def test_missing_permit_blocks_dispatch(tmp_path):
+    async def case(db, remote, client, intake, ledger):
+        await intake.poll()
+        oid = await ledger.submit(await action(db, intake))
+        db.dispatch_permit = tmp_path / "absent"
+        assert await ledger.execute(oid) == "manual_review"
+        assert not remote.writes
+        async with db.transaction() as s:
+            op = await s.get(Operation, oid)
+            assert op.last_error == "paused" and op.attempts == 0
+
+    asyncio.run(exercise(case))
+
+
 def test_rollback_and_crash_before_dispatch():
     async def case(db, remote, client, intake, ledger):
         await intake.poll()
@@ -353,7 +367,7 @@ def test_poll_claim():
         ("crash", "verified", 1),
     ],
 )
-def test_recovery(scenario, state, count):
+def test_recovery(scenario, state, count, tmp_path):
     async def case(db, remote, client, intake, ledger):
         remote.scenario = scenario
         await intake.poll()
@@ -369,6 +383,7 @@ def test_recovery(scenario, state, count):
             async with db.transaction() as s:
                 op = await s.get(Operation, oid)
                 assert op.state == "executing" and remote.effects == 1
+                db.dispatch_permit = tmp_path / "absent"
                 op.lease_until = func.now() - timedelta(minutes=1)
         await asyncio.gather(restarted.recover(), ledger.execute(oid))
         assert await ledger.execute(oid) == "not_claimed"

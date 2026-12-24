@@ -1,6 +1,6 @@
 # Release decision
 
-**Hold public deployment.** Local evidence supports an isolated evaluator demonstration after the final checks below. Confirm public repository eligibility and the protected evaluator origin separately. No publication, public ingress, voice, paid messaging or production service was provisioned.
+**Release candidate ready for controlled hosting. Public evaluation remains blocked.** See the [new validation record](deployment-validation.md), [deployment guide](deployment-guide.md) and [operations runbook](operations-runbook.md). Local HTTPS exercised the official sandbox. Personal OCI access, confirmed free capacity, DNS and external smoke are outstanding. No paid service, live LLM or voice call was used. The scorecard records baseline coverage with updated pincode evidence.
 
 ## Release scorecard
 
@@ -12,7 +12,7 @@ All 38 IDs follow [the source matrix](requirements.md). Pass means observed with
 | C2 | Pending | Overview.tsx, L | Open definitions. Four-week RTO, retry and duration targets need field outcomes. |
 | C3 | Partial | application/ledger.py, H | Read corrected evening slot and event. Courier dispatch visibility unknown. |
 | M1.1 | Reviewed | [Discovery](discovery.md), manual | Show scope, risks and pilot metrics. Print pagination depends on renderer. |
-| E1 | Pending | Git history, manual | Verify anonymous repository and unlock timestamp before submission. |
+| E1 | Pending | Git history, manual | Rules confirm 21 December. Verify creation and anonymous access before submission. |
 | E2 | Pass | api/evaluation.py, A/H | Start with two keys. Health-only default keeps both routes absent when disabled. |
 | E3 | Partial | api/evaluation.py, A/H/R | Correct a slot, confirm, inspect one effect. Four-language coverage uses local transport. |
 | E4 | Partial | README, Compose, B | Rehearse local setup and health. Hosted CI and external reachability remain pending. |
@@ -44,7 +44,7 @@ All 38 IDs follow [the source matrix](requirements.md). Pass means observed with
 | G1.2 | Partial | Overview.tsx, manual model below | Demonstrate missing-data state. No actual expense ledger or alerts. |
 | G2 | Pass locally | Settings.tsx, api/desk.py, A/W/B | Save policy as lead. Applies to new chats only. |
 | B1 | Deferred | No voice integration | Out of scope. |
-| B2 | Partial | application/dialogue.py and ledger.py, A/R | Reject invalid PIN before dispatch. Live supported and unsupported pair pending. |
+| B2 | Partial | application/dialogue.py and ledger.py, A/R | Official client returned true for 110011 and false for 000000. Verify the public path. |
 | B3 | Partial | intelligence/phrases.py, B | Show Hindi and Tamil confirmation. Native review pending. |
 
 ## Business and walkthrough

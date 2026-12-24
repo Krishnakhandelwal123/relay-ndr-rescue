@@ -1,6 +1,7 @@
 import asyncio
 
 from alembic import context
+from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 from relay.config import load_settings
@@ -18,7 +19,8 @@ def migrate(connection: Connection) -> None:
 async def online() -> None:
     db = Database(load_settings())
     try:
-        async with db.engine.connect() as connection:
+        async with db.engine.begin() as connection:
+            await connection.execute(text("SELECT pg_advisory_xact_lock(74107578)"))
             await connection.run_sync(migrate)
     finally:
         await db.close()

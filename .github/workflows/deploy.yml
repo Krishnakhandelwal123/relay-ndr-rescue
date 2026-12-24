@@ -1,0 +1,32 @@
+name: Deploy reviewed competition build
+on: workflow_dispatch
+permissions:
+  actions: read
+  contents: read
+concurrency: competition
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    environment: competition
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Require a passing push run for this revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          result=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=push&branch=main&head_sha=$GITHUB_SHA" --jq '.workflow_runs[0].conclusion')
+          test "$result" = success
+      - name: Request the exact reviewed revision
+        env:
+          KEY: ${{ secrets.RELEASE_SSH_KEY }}
+          TRUST: ${{ secrets.RELEASE_KNOWN_HOSTS }}
+          TARGET: ${{ secrets.RELEASE_TARGET }}
+        run: |
+          set -eu
+          umask 077
+          test -n "$KEY" && test -n "$TRUST" && test -n "$TARGET" || exit 1
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/deploy"
+          printf '%s\n' "$TRUST" > "$RUNNER_TEMP/hosts"
+          ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/hosts" \
+            -o IdentitiesOnly=yes -i "$RUNNER_TEMP/deploy" -- "$TARGET" "$GITHUB_SHA"

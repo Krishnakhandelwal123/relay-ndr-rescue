@@ -25,6 +25,7 @@ private/
 secrets/
 pgdata/
 .local/
+.release/
 .venv/
 __pycache__/
 *.py[cod]
