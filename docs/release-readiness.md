@@ -1,10 +1,10 @@
 # Release decision
 
-**Release candidate ready for controlled hosting. Public evaluation remains blocked.** See the [new validation record](deployment-validation.md), [deployment guide](deployment-guide.md) and [operations runbook](operations-runbook.md). Local HTTPS exercised the official sandbox. Personal OCI access, confirmed free capacity, DNS and external smoke are outstanding. No paid service, live LLM or voice call was used. The scorecard records baseline coverage with updated pincode evidence.
+**Release candidate ready for controlled hosting. Public evaluation remains blocked.** See the [new validation record](deployment-validation.md), [deployment guide](deployment-guide.md) and [operations runbook](operations-runbook.md). Local HTTPS exercised the official sandbox. Personal OCI access, confirmed free capacity, DNS and external smoke are outstanding. No paid service, live LLM or voice call was used. The scorecard records baseline coverage with updated publication, CI and pincode evidence.
 
 ## Release scorecard
 
-All 38 IDs follow [the source matrix](requirements.md). Pass means observed within the named scope. Partial and pending retain unmet acceptance conditions. Paths are relative to backend/relay or frontend/src. Test keys refer to [transport](../backend/tests/integration/test_transport.py) (T), [agent](../backend/tests/integration/test_agent.py) (A), [web](../backend/tests/integration/test_web.py) (W), [browser](../evaluation/browser.cjs) (B), [private replay](../evaluation/replay.py) (R), [load](../evaluation/load_check.py) (L) and [official sandbox](../evaluation/sandbox_check.py) (H). Only H denotes newly executed hosted transport evidence. No competition points are asserted.
+All 38 IDs follow [the source matrix](requirements.md). Pass means observed within the named scope. Partial and pending retain unmet acceptance conditions. Paths are relative to backend/relay or frontend/src. Test keys refer to [transport](../backend/tests/integration/test_transport.py) (T), [agent](../backend/tests/integration/test_agent.py) (A), [web](../backend/tests/integration/test_web.py) (W), [browser](../evaluation/browser.cjs) (B), [private replay](../evaluation/replay.py) (R), [load](../evaluation/load_check.py) (L) and [official sandbox](../evaluation/sandbox_check.py) (H). H denotes official sandbox evidence. See the release validation record for later HTTPS and CI checks. No competition points are asserted.
 
 | ID | Status | Implementation and checks | Demonstration and remaining condition |
 |---|---|---|---|
@@ -12,10 +12,10 @@ All 38 IDs follow [the source matrix](requirements.md). Pass means observed with
 | C2 | Pending | Overview.tsx, L | Open definitions. Four-week RTO, retry and duration targets need field outcomes. |
 | C3 | Partial | application/ledger.py, H | Read corrected evening slot and event. Courier dispatch visibility unknown. |
 | M1.1 | Reviewed | [Discovery](discovery.md), manual | Show scope, risks and pilot metrics. Print pagination depends on renderer. |
-| E1 | Pending | Git history, manual | Rules confirm 21 December. Verify creation and anonymous access before submission. |
+| E1 | Pass | [GitHub metadata](deployment-validation.md) | Public creation on 24 December after the 21 December unlock. Anonymous access verified. |
 | E2 | Pass | api/evaluation.py, A/H | Start with two keys. Health-only default keeps both routes absent when disabled. |
 | E3 | Partial | api/evaluation.py, A/H/R | Correct a slot, confirm, inspect one effect. Four-language coverage uses local transport. |
-| E4 | Partial | README, Compose, B | Rehearse local setup and health. Hosted CI and external reachability remain pending. |
+| E4 | Partial | README, Compose, B | Hosted CI passed. Public HTTPS still requires personal hosting and external checks. |
 | E5 | Partial | Walkthrough below, manual | Rehearse with ops and record questions. |
 | M2.1 | Pass locally | application/ingestion.py, T/L | Resume failed page and rescan 2,000. Remote paging under churn unknown. |
 | M2.2 | Pass locally | persistence/quota.py, T | Show 10 background plus 20 interactive permits. No hosted saturation. |

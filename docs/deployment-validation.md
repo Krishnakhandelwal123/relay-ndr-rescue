@@ -2,7 +2,7 @@
 
 ## What ran
 
-Baseline main was clean at `5585a4139893192d1b5f925afb6eea59ab17b0bb` with five commits. The first was authored on 21 December at 22:18 IST. The [official rules](https://testingauth.acciojob.com/aiopen/rules.html) specify 21 December for the brief unlock. The exact time is unspecified. Preserve all original dates. GitHub CLI returned the authorized personal account. Creation metadata must be independently checked on GitHub.
+Baseline main was clean at `5585a4139893192d1b5f925afb6eea59ab17b0bb` with five commits. The first was authored on 21 December at 22:18 IST. The [official rules](https://testingauth.acciojob.com/aiopen/rules.html) specify 21 December for the brief unlock. The exact time is unspecified. Preserve all original dates. GitHub CLI returned the authorized personal account. The [public repository](https://github.com/Krishnakhandelwal123/relay-ndr-rescue) was created on 24 December 2026 at 13:31:11 UTC (19:01:11 IST). Anonymous API reads confirmed public visibility and main at the reviewed six-commit revision. No commit timestamps were rewritten.
 
 | Scope | Evidence and boundary |
 |---|---|
@@ -17,9 +17,15 @@ Baseline main was clean at `5585a4139893192d1b5f925afb6eea59ab17b0bb` with five 
 
 The production guard compares elapsed monotonic time with UTC and checks DB time on transactions and readiness. Skew above two seconds blocks new work. Transaction completion rechecks the local offset. Persisted UTC timers, generation-fenced leases, original inbound timestamps, IST date bounds and final expiry validation remain in force. This cannot detect a common wrong clock at process startup. Authenticated NTP and external monitoring remain deployment prerequisites. The prior cancellation failures were correlated with clock changes. Their exact cause was not proven.
 
+## GitHub and release evidence
+
+[GitHub Actions run 51595345369](https://github.com/Krishnakhandelwal123/relay-ndr-rescue/actions/runs/51595345369) passed all three jobs on `6a6aeec60a99bca5173bb79f0453dcb9c705b28e`. Backend included PostgreSQL and Alembic checks, pytest and dependency scanning. Frontend included build, types, tests and npm audit. Release scanned history and started the release containers with verified local TLS on the hosted Linux runner. The deployment workflow was not dispatched. Check the [Actions page](https://github.com/Krishnakhandelwal123/relay-ndr-rescue/actions/workflows/ci.yml) for follow-up documentation revisions.
+
+The workstation rehearsal observed HTTP 308, HTTPS 200 and all six configured security headers on the root, desk, chat, liveness and readiness routes. There were zero outstanding or manual-review operations before cleanup. Docker registry manifests advertised linux/arm64 for the five base images. The OCI environment, actual ARM64 builds, public certificates and external end-to-end access remain unverified.
+
 ## Publication controls
 
-Review history and staged paths, credential patterns and client pack matches offline. One generic opt-out phrase also appears in parser vocabulary. No client records belong in the repository. The only intended binaries are licensed fonts and three reviewed synthetic PNGs with image-only chunks. The original commit identity remains part of Git history. Python and npm metadata include MIT, BSD, Apache, MPL, LGPL psycopg, CC BY and other notices. Font licenses ship beside the assets. Preserve upstream notices and review redistribution terms before distributing binary bundles. No project-wide license grant is assumed.
+The offline review covered 228 file versions across the original history and staged candidate. Gitleaks reported no findings across six commits. One generic opt-out phrase also appears in parser vocabulary. No client records belong in the repository. The only intended binaries are licensed fonts and three reviewed synthetic PNGs with image-only chunks. The original commit identity remains part of Git history. Python and npm metadata include MIT, BSD, Apache, MPL, LGPL psycopg, CC BY and other notices. Font licenses ship beside the assets. Preserve upstream notices and review redistribution terms before distributing binary bundles. No project-wide license grant is assumed.
 
 ## Public acceptance checklist
 
@@ -37,4 +43,4 @@ export RELAY_SMOKE_ORIGIN="https://$HOST"
 uv run --locked python evaluation/sandbox_check.py --create-disposable-fixtures --https
 ```
 
-This creates disposable official fixtures and performs sandbox writes. Verify the trusted target first. For a coordinated restart set RELAY_SMOKE_CHECKPOINT to a new private file path before running. When that file appears, restart services, verify readiness and rename the flag within 300 seconds. The harness holds secrets in memory only. Never bypass certificate verification. RELAY_SMOKE_CA is for a private rehearsal CA only. No hosted CI result, live LLM, voice call, public latency or real delivery outcome is implied by the local tests.
+This creates disposable official fixtures and performs sandbox writes. Verify the trusted target first. For a coordinated restart set RELAY_SMOKE_CHECKPOINT to a new private file path before running. When that file appears, restart services, verify readiness and rename the flag within 300 seconds. The harness holds secrets in memory only. Never bypass certificate verification. RELAY_SMOKE_CA is for a private rehearsal CA only. The local tests do not measure live LLM usage, voice calls, public latency or real delivery outcomes.
