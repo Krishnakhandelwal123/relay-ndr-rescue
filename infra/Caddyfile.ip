@@ -1,0 +1,27 @@
+{
+    admin off
+    log default {
+        exclude http.log.error
+    }
+}
+https://{$RELAY_HOST} {
+    tls {
+        issuer acme {
+            dir https://acme-v02.api.letsencrypt.org/directory
+            profile shortlived
+        }
+    }
+    header {
+        -Server
+        Strict-Transport-Security "max-age=31536000"
+        X-Frame-Options DENY
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    }
+    reverse_proxy frontend:8080 {
+        header_up X-Real-IP {remote_host}
+        transport http {
+            dial_timeout 5s
+            response_header_timeout 130s
+        }
+    }
+}

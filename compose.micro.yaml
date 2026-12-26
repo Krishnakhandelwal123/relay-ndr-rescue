@@ -1,0 +1,62 @@
+# Docker Compose overlay for the AMD micro host. Always pass --no-build.
+x-log: &log
+  driver: json-file
+  options: {max-size: "4m", max-file: "3"}
+x-process: &process
+  logging: *log
+  mem_limit: 224m
+  memswap_limit: 448m
+  pids_limit: 64
+  environment:
+    MALLOC_ARENA_MAX: "2"
+  volumes:
+    - ./.release/db.crt:/run/db.crt:ro,z
+    - ./.release/control:/run/control:ro,z
+services:
+  db:
+    logging: *log
+    mem_limit: 224m
+    memswap_limit: 384m
+    pids_limit: 80
+    volumes:
+      - ./.release/db.crt:/run/db.crt:ro,z
+      - ./.release/db.key:/run/db.key:ro,Z
+      - ./infra/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro,Z
+    command:
+      - |
+        cp /run/db.key /tmp/server.key
+        chown postgres:postgres /tmp/server.key
+        chmod 600 /tmp/server.key
+        exec docker-entrypoint.sh postgres -c ssl=on -c ssl_cert_file=/run/db.crt -c ssl_key_file=/tmp/server.key -c log_min_error_statement=panic -c log_error_verbosity=terse -c log_parameter_max_length_on_error=0 -c shared_buffers=32MB -c work_mem=1MB -c maintenance_work_mem=12MB -c max_connections=28 -c max_parallel_workers=0 -c max_parallel_workers_per_gather=0 -c autovacuum_max_workers=1 -c jit=off
+  migrate:
+    <<: *process
+  api:
+    <<: *process
+    command: ["uvicorn","relay.main:create_app","--factory","--host","0.0.0.0","--port","8000","--workers","1","--no-access-log"]
+    healthcheck:
+      interval: 30s
+      start_period: 30s
+  worker:
+    <<: *process
+    healthcheck:
+      # Avoid importing the entire ORM, API and TMS client for each probe.
+      test: ["CMD","python","-S","-c","import os,time,sys; sys.exit(int(not 0 <= time.time()-os.stat('/tmp/relay-worker.heartbeat').st_mtime < 45))"]
+      interval: 20s
+      start_period: 30s
+  frontend:
+    logging: *log
+    mem_limit: 48m
+    memswap_limit: 96m
+    pids_limit: 32
+    volumes:
+      - ./infra/nginx.release.conf:/etc/nginx/conf.d/default.conf:ro,Z
+  proxy:
+    logging: *log
+    mem_limit: 80m
+    memswap_limit: 144m
+    pids_limit: 64
+    environment:
+      GOMAXPROCS: "1"
+      GOMEMLIMIT: 48MiB
+    volumes:
+      - ./infra/Caddyfile.ip:/etc/caddy/Caddyfile:ro,Z

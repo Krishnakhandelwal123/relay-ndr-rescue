@@ -68,11 +68,21 @@ jobs:
         run: |
           sh infra/bootstrap.sh localhost 2>/dev/null
           printf 'HTTPS_BIND=127.0.0.1:18443\nHTTP_BIND=127.0.0.1:18089\nORIGIN_PORT=:18443\n' >> .release/runtime.env
-          dc=(docker compose --env-file .release/runtime.env -f compose.release.yaml)
+          # Exercise the constrained deployment with an isolated localhost CA.
+          printf '%s\n' 'services:' '  proxy:' '    volumes:' '      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro' > .release/local.yaml
+          dc=(docker compose --env-file .release/runtime.env -f compose.release.yaml -f compose.micro.yaml -f .release/local.yaml)
           "${dc[@]}" config --quiet
           "${dc[@]}" build api frontend
           "${dc[@]}" up --no-build --wait --wait-timeout 180
-          "${dc[@]}" cp proxy:/data/caddy/pki/authorities/local/root.crt .release/ca.crt
+          docker run --rm --network none -e RELAY_HOST=192.0.2.1 -v "$PWD/infra/Caddyfile.ip:/etc/caddy/Caddyfile:ro" \
+            caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 \
+            caddy validate --config /etc/caddy/Caddyfile
+          for i in {1..20}; do
+            "${dc[@]}" cp proxy:/data/caddy/pki/authorities/local/root.crt .release/ca.crt && break
+            sleep 1
+          done
+          test -s .release/ca.crt
+          test "$("${dc[@]}" exec -T db psql -U postgres -d relay -Atc 'SHOW max_connections')" = 28
           curl --fail --retry 5 --retry-all-errors --cacert .release/ca.crt https://localhost:18443/health/ready
           test "$(curl -sS --cacert .release/ca.crt -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{}' https://localhost:18443/api/eval/conversations)" = 422
       - if: always()
