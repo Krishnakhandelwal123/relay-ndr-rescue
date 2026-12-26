@@ -1,6 +1,7 @@
 import asyncio
 import os
 from datetime import timedelta
+from functools import partial
 from uuid import uuid4
 
 import httpx
@@ -381,6 +382,11 @@ def test_exact_api(monkeypatch, capsys):
         )
 
     monkeypatch.setattr(evaluation, "TMS", client)
+    # Keep "tomorrow" on the fixture calendar across API recreation. On a real
+    # Saturday the correct production behavior is to reject Sunday.
+    clock = Clock()
+    monkeypatch.setattr(evaluation, "Agent", partial(evaluation.Agent, clock=clock))
+    monkeypatch.setattr(evaluation, "Ledger", partial(evaluation.Ledger, clock=clock))
 
     async def exercise():
         app = create_app()
